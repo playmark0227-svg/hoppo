@@ -119,31 +119,71 @@
     document.documentElement.dataset.islandTheme = themeOn ? (p.favoriteIsland || '') : '';
   }
 
-  function hideLoader() {
-    const loader = document.getElementById('loader');
+  const loader = document.getElementById('loader');
+  let loaderTimer;
+  function showLoader(message = 'アカウントのデータを読み込んでいます…') {
     if (!loader) return;
-    setTimeout(() => loader.classList.add('hide'), 500);
-    setTimeout(() => loader.remove(), 1200);
+    clearTimeout(loaderTimer);
+    if (!loader.isConnected) document.body.append(loader);
+    loader.classList.remove('hide');
+    document.getElementById('loaderStatus').textContent = message;
+    document.getElementById('loaderRetry').hidden = true;
   }
-
-  const VALID_PAGES = ['home', 'quiz', 'qr', 'shop', 'license', 'settings', 'stamps', 'social'];
+  function finishLoading(outcome) {
+    if (!loader || loader.classList.contains('hide')) return;
+    clearTimeout(loaderTimer);
+    loader.classList.add('hide');
+    loaderTimer = setTimeout(() => {
+      loader.remove();
+      if (outcome === 'action') Cloud.open();
+    }, 650);
+  }
+  function loadingError() {
+    showLoader('アカウントデータを読み込めませんでした。通信を確認して再試行してください。');
+    document.getElementById('loaderRetry').hidden = false;
+  }
+  window.App = { showLoader, finishLoading, loadingError };
 
   function handleInitialRoute() {
-    // LIFF はエンドポイントURLに付いたクエリを渡してくれるが、フラグメント(#)は
-    // 確実には引き継がれない。リッチメニューからの遷移先は ?page= で受ける。
-    let target = '';
-    try {
-      const q = new URLSearchParams(location.search).get('page');
-      if (q && VALID_PAGES.includes(q)) target = q;
-    } catch (e) { /* ignore */ }
-    if (!target) {
-      const hash = (location.hash || '#home').replace('#', '');
-      target = VALID_PAGES.includes(hash) ? hash : 'home';
-    }
-    UI.go(target);
+    const hash = (location.hash || '#home').replace('#', '');
+    const valid = ['home', 'quiz', 'qr', 'shop', 'license', 'settings', 'stamps', 'social', 'admin'];
+    UI.go(valid.includes(hash) ? hash : 'home');
+  }
+
+  function showFileNotice() {
+    const main = document.createElement('main');
+    main.className = 'file-entry';
+    const icon = document.createElement('img');
+    icon.src = 'assets/images/icon-192.png'; icon.alt = ''; icon.width = 88; icon.height = 88;
+    const title = document.createElement('h1'); title.textContent = '北方領土ステータス';
+    const message = document.createElement('p');
+    message.textContent = '端末内のファイルを直接開いています。ログインと学習記録の読み込みには、公開サイトを開いてください。';
+    const link = document.createElement('a');
+    const route = (location.hash || '#home').slice(1);
+    const routes = ['home', 'quiz', 'qr', 'shop', 'license', 'settings', 'stamps', 'social', 'admin'];
+    link.href = `https://hoppo-status.vifight.com/#${routes.includes(route) ? route : 'home'}`;
+    link.textContent = '公開サイトを開く';
+    const domain = document.createElement('p'); domain.className = 'file-entry-domain';
+    domain.textContent = 'hoppo-status.vifight.com';
+    main.append(icon, title, message, link, domain);
+    document.body.className = 'file-entry-body';
+    document.body.replaceChildren(main);
+    document.title = '公開サイトのご案内｜北方領土ステータス';
   }
 
   function init() {
+    if (location.protocol === 'file:') {
+      showFileNotice();
+      return;
+    }
+    if (window.self !== window.top) {
+      const link = document.createElement('a');
+      link.href = location.origin + location.pathname;
+      link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.textContent = '北方領土ステータスを開く';
+      document.body.replaceChildren(link);
+      return;
+    }
     Store.init();
     bindNav();
     bindStore();
@@ -165,13 +205,15 @@
     if (window.Stamps) Stamps.init();
     if (window.Social) Social.init();
     if (window.Tutorial) Tutorial.init();
+    if (window.Admin) Admin.init();
+    const cloudBoot = window.Cloud ? Cloud.init() : Promise.resolve('preview');
 
     // Re-apply avatar style after Store changes (e.g. import)
     Store.on('change', applyAvatarStyleFromStore);
 
     // Daily login bonus — open welcome modal if claimed
     // （初回はチュートリアルを優先し、ボーナス付与のみ行う）
-    const daily = Store.claimDailyLogin();
+    const daily = window.Cloud?.enabled ? null : Store.claimDailyLogin();
     if (daily && Store.getFlag('tutorialSeen')) {
       setTimeout(() => {
         UI.showDailyWelcome(daily);
@@ -184,28 +226,26 @@
     if (window.Achievements) window.Achievements.evaluateAll();
 
     handleInitialRoute();
-    hideLoader();
+    document.getElementById('loaderRetry').addEventListener('click', () => location.reload());
+    let startupFinished = false;
+    const timeout = setTimeout(() => {
+      if (!startupFinished) { startupFinished = true; loadingError(); }
+    }, 20000);
+    Promise.resolve(cloudBoot).then(outcome => {
+      if (startupFinished) return;
+      startupFinished = true; clearTimeout(timeout);
+      finishLoading(outcome);
+    }, error => {
+      if (startupFinished) return;
+      startupFinished = true; clearTimeout(timeout);
+      console.error('Account startup failed:', error);
+      loadingError();
+    });
 
     // hash-based back/forward
     window.addEventListener('hashchange', handleInitialRoute);
 
-    initLine();
     registerServiceWorker();
-  }
-
-  /* LINE連携。await しないのは、LINEのSDK取得が遅い・失敗する場合でも
-     アプリの表示を1ミリ秒も待たせないため。連携できたら後から反映する。
-     config.liffId が未設定なら通信は一切発生しない。 */
-  function initLine() {
-    if (!window.Line || !Line.isConfigured) return;
-    Line.init().then((st) => {
-      if (!st.ready) return;
-      // LINEアプリ内なら追加操作なしでログイン済み＝名前とアイコンが入る
-      UI.refreshHeader();
-      UI.refreshHome();
-      applyAvatarStyleFromStore();
-      if (window.Settings && Settings.refresh) Settings.refresh();
-    });
   }
 
   function registerServiceWorker() {

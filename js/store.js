@@ -25,19 +25,13 @@
     autoFlipLicense: false    // ライセンス画面で自動的に裏面を覗き見
   };
 
-  const DEFAULT_LINE = {
-    userId: '',               // LINEのユーザーID（U から始まる文字列）
-    displayName: '',          // LINEの表示名
-    pictureUrl: '',           // LINEのアイコンURL（表示専用。canvasには使わない）
-    linkedAt: ''              // 連携した日時（ISO文字列）
-  };
-
   const DEFAULT_STATE = {
     userId: null,
     name: 'ゲスト',
     createdAt: null,
     points: 0,
     totalEarned: 0,
+    quizCatalogVersion: '',
     quizResults: {},        // { quizId: { bestScore, timesPlayed, lastPlayedAt } }
     usedQrCodes: [],        // list of one-time QR code strings already redeemed
     owned: [],              // list of shop item ids purchased
@@ -54,9 +48,6 @@
       dmSeenAt: ''          // メッセージタブを最後に見た時刻（未読バッジ用）
     },
     flags: {},              // misc one-time flags (e.g. tutorialSeen)
-    // LINE連携の情報。state.userId はライセンス証に印字する通し番号なので、
-    // LINEのユーザーIDで上書きしてはいけない（別枠で持つ）。
-    line: { ...DEFAULT_LINE },
     profile: { ...DEFAULT_PROFILE },
     settings: { ...DEFAULT_SETTINGS }
   };
@@ -66,7 +57,6 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      migrateRivalIds(parsed);
       // Deep-merge nested objects so older saves still get default fields.
       return {
         ...DEFAULT_STATE,
@@ -78,55 +68,12 @@
           dmSeenAt: (parsed.social && parsed.social.dmSeenAt) || ''
         },
         flags: { ...(parsed.flags || {}) },
-        line: { ...DEFAULT_LINE, ...(parsed.line || {}) },
         profile: { ...DEFAULT_PROFILE, ...(parsed.profile || {}) },
         settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) }
       };
     } catch (e) {
       console.warn('[store] load failed', e);
       return null;
-    }
-  }
-
-  /* ---- 保存データのID付け替え ----
-     マスコット差し替えに伴い、旧キャラの名前が入っていたIDを改名した。
-     IDは localStorage に保存済みなので、そのまま変えるとフォロー中の相手・
-     DM履歴・購入済みアイテムが「存在しないID」を指したまま取り残される。
-     読み込み時にここで付け替える。将来の改名もこの表に足すだけでよい。 */
-  const RIVAL_ID_MIGRATIONS = {
-    'r-erika-fan': 'r-shirokuma-fan'
-  };
-  const ITEM_ID_MIGRATIONS = {
-    'sticker-erika': 'sticker-mascot'
-  };
-
-  function migrateRivalIds(parsed) {
-    if (!parsed) return;
-
-    const social = parsed.social;
-    if (social) {
-      Object.entries(RIVAL_ID_MIGRATIONS).forEach(([oldId, newId]) => {
-        if (Array.isArray(social.following)) {
-          social.following = social.following.map(id => (id === oldId ? newId : id));
-          // 旧IDと新IDの両方が入っていた場合に備えて重複を除去
-          social.following = [...new Set(social.following)];
-        }
-        if (social.dms && oldId in social.dms) {
-          const oldThread = social.dms[oldId] || [];
-          const newThread = social.dms[newId] || [];
-          // 既に新IDのスレッドがあれば時系列で統合する
-          social.dms[newId] = [...newThread, ...oldThread]
-            .sort((a, b) => new Date(a.at || 0) - new Date(b.at || 0));
-          delete social.dms[oldId];
-        }
-      });
-    }
-
-    // 購入済みアイテム（これを変え損ねると「獲得済」が消えて買い直しになる）
-    if (Array.isArray(parsed.owned)) {
-      parsed.owned = [...new Set(
-        parsed.owned.map(id => ITEM_ID_MIGRATIONS[id] || id)
-      )];
     }
   }
 
@@ -157,6 +104,14 @@
     return id.slice(0, 4) + '-' + id.slice(4);
   }
 
+  function saveDevice(state) {
+    try {
+      localStorage.setItem('hoppou_device_v2', JSON.stringify({ settings: state.settings,
+        flags: state.flags, avatarImage: state.profile.avatarImage || '',
+        avatarOwner: window.Cloud?.user?.uid || '', islandThemeOn: !!state.profile.islandThemeOn }));
+    } catch { /* device preferences must not prevent cloud operations */ }
+  }
+
   function todayString() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -176,15 +131,21 @@
       let state = load();
       if (!state) {
         state = {
-          ...DEFAULT_STATE,
+          ...structuredClone(DEFAULT_STATE),
           userId: generateUserId(),
           createdAt: new Date().toISOString()
         };
       }
       if (!state.userId) state.userId = generateUserId();
       if (!state.createdAt) state.createdAt = new Date().toISOString();
+      const edition = window.QUIZ_CATALOG_VERSION || '';
+      if (edition && state.quizCatalogVersion !== edition) {
+        state.quizResults = {};
+        state.quizCatalogVersion = edition;
+      }
       this.state = state;
-      save(state);
+      // clearRemote loads newer device preferences; do not overwrite them with legacy state.
+      if (!window.Cloud?.enabled) save(state);
       return state;
     },
 
@@ -192,13 +153,64 @@
 
     /** Save + notify listeners. */
     commit() {
-      save(this.state);
+      if (!window.Cloud?.enabled) save(this.state); else saveDevice(this.state);
       this._emit('change', this.state);
     },
 
     /** Persist without firing 'change' (for low-importance updates like dmSeenAt). */
     saveOnly() {
-      save(this.state);
+      if (!window.Cloud?.enabled) save(this.state); else saveDevice(this.state);
+    },
+
+    applyRemote(user, uid, hydrateProfile) {
+      const initial = this._remoteUid !== uid;
+      if (initial) {
+        this.state.achievements = [];
+        this.state.profile.avatarImage = '';
+        try {
+          const device = JSON.parse(localStorage.getItem('hoppou_device_v2') || '{}');
+          if (device.avatarOwner === uid) this.state.profile.avatarImage = device.avatarImage || '';
+        } catch { /* leave the default avatar */ }
+        this._remoteUid = uid;
+      }
+      this.state.userId = uid.slice(0, 12).toUpperCase();
+      const keys = ['points', 'totalEarned', 'history', 'stamps', 'usedQrCodes', 'lastLoginDate',
+        'loginStreak', 'longestStreak', 'loginTotal', 'createdAt'];
+      keys.forEach(key => { if (user[key] !== undefined) this.state[key] = structuredClone(user[key]); });
+      this.state.quizResults = {};
+      const edition = window.QUIZ_CATALOG_VERSION || '';
+      this.state.quizCatalogVersion = edition;
+      Object.entries(user.quizResults || {}).forEach(([key, result]) => {
+        const expected = (window.QUIZZES || []).find(quiz => quiz.id === result.quizId)?.version || edition;
+        if (result.quizId && (!expected || key === `${expected}:${result.quizId}`)) {
+          this.state.quizResults[result.quizId] = result;
+        }
+      });
+      if (hydrateProfile) {
+        this.state.name = user.profile.name;
+        Object.assign(this.state.profile, user.profile);
+      }
+      this._emit('remote', { uid, initial });
+      this._emit('change', this.state);
+    },
+
+    clearRemote({ clearPersonal = false } = {}) {
+      if (!window.Cloud?.enabled) return;
+      const local = load();
+      this.state = structuredClone(DEFAULT_STATE);
+      this._remoteUid = null;
+      this.state.userId = '未ログイン';
+      this.state.createdAt = new Date().toISOString();
+      if (local) { this.state.settings = local.settings; this.state.flags = local.flags; }
+      try {
+        const device = JSON.parse(localStorage.getItem('hoppou_device_v2') || '{}');
+        this.state.settings = { ...this.state.settings, ...device.settings };
+        this.state.flags = { ...this.state.flags, ...device.flags };
+        this.state.profile.avatarImage = clearPersonal ? '' : device.avatarImage || '';
+        this.state.profile.islandThemeOn = !!device.islandThemeOn;
+      } catch { /* keep safe defaults */ }
+      if (clearPersonal) saveDevice(this.state);
+      this._emit('change', this.state);
     },
 
     /** Try to grant daily-login bonus; returns { points, streak, firstLogin } or null if already claimed today. */
@@ -237,6 +249,7 @@
 
     /** Add points and push a history entry. */
     addPoints(points, info, options = {}) {
+      if (window.Cloud?.enabled) return;
       if (!points) return;
       this.state.points += points;
       if (points > 0) this.state.totalEarned += points;
@@ -253,6 +266,7 @@
 
     /** Spend points (returns boolean success). */
     spendPoints(points, info) {
+      if (window.Cloud?.enabled) return false;
       if (this.state.points < points) return false;
       this.state.points -= points;
       this.state.history.unshift({
@@ -267,6 +281,7 @@
     },
 
     recordQuizResult(quizId, score, total) {
+      if (window.Cloud?.enabled) return;
       const prev = this.state.quizResults[quizId] || { bestScore: 0, timesPlayed: 0 };
       this.state.quizResults[quizId] = {
         bestScore: Math.max(prev.bestScore, score),
@@ -320,26 +335,6 @@
 
     /** Convenience getters. */
     getProfile() { return { ...this.state.profile }; },
-
-    /* ---- LINE連携 ---- */
-    getLine() { return { ...this.state.line }; },
-    isLineLinked() { return !!(this.state.line && this.state.line.userId); },
-    setLine(patch) {
-      const next = { ...this.state.line };
-      // 文字列以外・極端に長い値は弾く（保存データを壊さないため）
-      ['userId', 'displayName', 'pictureUrl', 'linkedAt'].forEach((k) => {
-        if (!(k in patch)) return;
-        const v = patch[k];
-        next[k] = typeof v === 'string' ? v.slice(0, 500) : '';
-      });
-      this.state.line = next;
-      this.commit();
-      return next;
-    },
-    clearLine() {
-      this.state.line = { ...DEFAULT_LINE };
-      this.commit();
-    },
     getSettings() { return { ...this.state.settings }; },
 
     /* ---------------- Stamps (スタンプラリー) ---------------- */
@@ -350,6 +345,7 @@
 
     /** Earn a stamp. Returns false if already earned. */
     earnStamp(id) {
+      if (window.Cloud?.enabled) return false;
       if (this.state.stamps[id]) return false;
       this.state.stamps[id] = new Date().toISOString();
       this.commit();
@@ -395,6 +391,7 @@
     },
 
     reset() {
+      if (window.Cloud?.enabled) { UI.toast('クラウドデータは端末のリセットでは削除できません。', 'bad'); return; }
       localStorage.removeItem(STORAGE_KEY);
       this.init();
       this._emit('change', this.state);

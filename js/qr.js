@@ -13,15 +13,12 @@
     jsQRReady = new Promise((resolve, reject) => {
       if (window.jsQR) { resolve(window.jsQR); return; }
       const s = document.createElement('script');
-      // セキュリティ: 参照元を送らず CORS で取得する。CSP で script-src は
-      // 'self' と cdn.jsdelivr.net のみ許可し、connect-src は 'self' に限定して
-      // いるため、万一このスクリプトが改ざんされても端末内データを外部へ送信
-      // できない。（理想は jsQR を同梱して script-src を 'self' のみに絞ること）
-      s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+      // Pinned in package-lock.json and served from the app's own origin.
+      s.src = 'js/vendor/jsqr.js?v=59';
       s.crossOrigin = 'anonymous';
       s.referrerPolicy = 'no-referrer';
       s.onload = () => resolve(window.jsQR);
-      s.onerror = () => reject(new Error('jsQR load failed'));
+      s.onerror = () => { jsQRReady = null; reject(new Error('jsQR load failed')); };
       document.head.appendChild(s);
     });
     return jsQRReady;
@@ -35,20 +32,6 @@
     const startBtn = document.getElementById('qrStartBtn');
     const stopBtn = document.getElementById('qrStopBtn');
     startBtn.disabled = true;
-
-    // LINEアプリ内では純正のコードリーダーを使う。
-    // LINEのアプリ内ブラウザは getUserMedia が使えない環境があり、
-    // その場合 jsQR 経路はカメラを取得できずに失敗するため。
-    if (window.Line && Line.canScan()) {
-      try {
-        const value = await Line.scan();
-        if (value) handleCode(value);
-        else UI.toast('読み取りをキャンセルしました');
-      } finally {
-        startBtn.disabled = false;
-      }
-      return;
-    }
 
     try {
       await loadJsQR();
@@ -132,7 +115,16 @@
     redeem(raw);
   }
 
-  function redeem(code) {
+  async function redeem(code) {
+    if (window.Cloud?.enabled) {
+      if (!Cloud.account) return Cloud.open();
+      try {
+        const result = await Cloud.call('redeemEvent', { code: (code || '').trim() });
+        UI.toast(result.alreadyClaimed ? 'この参加ボーナスは取得済みです。' : `${result.label} +${result.points}pt`, 'good');
+        if (!result.alreadyClaimed) { UI.flashPoints(); UI.confetti(); }
+      } catch (error) { UI.toast(Cloud.errorMessage(error), 'bad'); }
+      return;
+    }
     const normalized = (code || '').toUpperCase().trim();
 
     // ----- スタンプラリーコード -----
@@ -161,6 +153,10 @@
   }
 
   function bind() {
+    if (window.Cloud?.enabled) {
+      document.getElementById('qrShowDemo')?.setAttribute('hidden', '');
+      document.querySelectorAll('[data-copy]').forEach(button => button.hidden = true);
+    }
     document.getElementById('qrStartBtn').addEventListener('click', startScan);
     document.getElementById('qrStopBtn').addEventListener('click', stopScan);
     document.getElementById('qrManualBtn').addEventListener('click', () => {

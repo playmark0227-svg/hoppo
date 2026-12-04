@@ -5,8 +5,8 @@
    - Versioned caches; old caches purged on activate
    Bump CACHE_VERSION whenever shipping a new release.
    ============================================================ */
-const CACHE_VERSION = 'v36';
-const ASSET_Q = '?v=36'; // must match the ?v= query in index.html
+const CACHE_VERSION = 'v59';
+const ASSET_Q = '?v=59'; // must match the ?v= query in index.html
 const SHELL_CACHE = `hoppou-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `hoppou-runtime-${CACHE_VERSION}`;
 
@@ -15,8 +15,19 @@ const SHELL_ASSETS = [
   './',
   './index.html',
   `./css/style.css${ASSET_Q}`,
-  `./js/config.js${ASSET_Q}`,
+  `./css/account.css${ASSET_Q}`,
+  `./css/admin.css${ASSET_Q}`,
+  `./js/content.js${ASSET_Q}`,
+  `./js/admin.js${ASSET_Q}`,
+  `./js/cloud.js${ASSET_Q}`,
+  `./js/cloud-config.js${ASSET_Q}`,
+  `./js/vendor/firebase.js${ASSET_Q}`,
+  `./js/vendor/jsqr.js${ASSET_Q}`,
+  `./js/vendor/liff.js${ASSET_Q}`,
+  './legal.html',
+  './css/legal.css',
   `./js/data.js${ASSET_Q}`,
+  `./js/quiz-extra.js${ASSET_Q}`,
   `./js/store.js${ASSET_Q}`,
   `./js/ui.js${ASSET_Q}`,
   `./js/achievements.js${ASSET_Q}`,
@@ -27,7 +38,6 @@ const SHELL_ASSETS = [
   `./js/settings.js${ASSET_Q}`,
   `./js/stamps.js${ASSET_Q}`,
   `./js/social.js${ASSET_Q}`,
-  `./js/liff.js${ASSET_Q}`,
   `./js/tutorial.js${ASSET_Q}`,
   `./js/app.js${ASSET_Q}`,
   './assets/characters/mascot-main.png',
@@ -93,6 +103,14 @@ self.addEventListener('fetch', (event) => {
 
   // Google Fonts stylesheet + font files: cache-first (stable, versioned by Google)
   const isFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
+  // Never cache authentication, database, App Check or LINE responses.
+  if (url.origin !== self.location.origin && !isFont) return;
+  if (url.pathname.endsWith('/js/cloud-config.js')) {
+    event.respondWith(fetch(req, { cache: 'no-store' }).then(res => {
+      if (res.ok) { const copy = res.clone(); event.waitUntil(caches.open(SHELL_CACHE).then(cache => cache.put(req, copy))); }
+      return res;
+    }).catch(() => caches.match(req))); return;
+  }
 
   // Navigation / HTML documents: network-first so new deploys appear immediately.
   const isHTML = req.mode === 'navigate' ||
@@ -117,14 +135,6 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
     );
-    return;
-  }
-
-  // LINE(LIFF)のSDKはキャッシュしない。ここの cache-first は再検証しないため、
-  // 一度掴むと次のCACHE_VERSION更新まで古いSDKが固定されてしまう。
-  // LINE側が随時更新する前提のURLなので、常にネットワークから取得する。
-  if (url.hostname.endsWith('.line-scdn.net') || url.hostname === 'api.line.me') {
-    event.respondWith(fetch(req));
     return;
   }
 

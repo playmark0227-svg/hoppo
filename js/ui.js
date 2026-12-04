@@ -12,19 +12,6 @@
       }[c]));
     },
 
-    /* ---------------- 表示用アバターのURL ----------------
-       優先順： アップロード画像 → LINEのアイコン → マスコット。
-       LINEのアイコンは外部URLなので **canvas に描いてはいけない**
-       （汚染されてライセンス証のPNG保存が SecurityError で壊れる）。
-       ライセンス証は data URL のアップロード画像だけを使うこと。 */
-    avatarSrc() {
-      const p = (window.Store && Store.getProfile) ? Store.getProfile() : {};
-      if (p.avatarImage) return p.avatarImage;
-      const line = (window.Store && Store.getLine) ? Store.getLine() : {};
-      if (line.pictureUrl) return line.pictureUrl;
-      return 'assets/characters/mascot-face.png';
-    },
-
     /* ---------------- Toast ---------------- */
     _toastTimer: null,
     toast(message, kind = '', duration = 2400) {
@@ -84,6 +71,7 @@
 
     /* ---------------- Navigation ---------------- */
     go(page) {
+      if (page !== 'quiz') document.body.classList.remove('quiz-in-progress');
       document.querySelectorAll('.page').forEach(p => {
         p.hidden = p.dataset.page !== page;
       });
@@ -98,7 +86,7 @@
     /* ---------------- Top bar / rank ---------------- */
     refreshHeader() {
       const s = Store.get();
-      const rank = window.getRankByPoints(s.points);
+      const rank = window.getRankByPoints(s.totalEarned);
       const pointsTxt = s.points.toLocaleString();
       const pointsEl = document.getElementById('pointsValue');
       if (pointsEl) pointsEl.textContent = pointsTxt;
@@ -113,15 +101,15 @@
       const dsName = document.getElementById('dsProfileName');
       if (dsName) dsName.textContent = s.name || 'ゲスト';
       const dsRank = document.getElementById('dsProfileRank');
-      if (dsRank) dsRank.innerHTML = `<span class="ds-profile-rank-pip">${rank.emoji}</span> ${rank.name}`;
+      if (dsRank) dsRank.innerHTML = `<span class="ds-profile-rank-pip">${this.escapeHtml(rank.emoji)}</span> ${this.escapeHtml(rank.name)}`;
       const dsPoints = document.getElementById('dsPointsValue');
       if (dsPoints) dsPoints.textContent = pointsTxt;
     },
 
     refreshHome() {
       const s = Store.get();
-      const rank = window.getRankByPoints(s.points);
-      const next = window.getNextRank(s.points);
+      const rank = window.getRankByPoints(s.totalEarned);
+      const next = window.getNextRank(s.totalEarned);
 
       const badgeBig = document.getElementById('rankBadgeBig');
       if (badgeBig) badgeBig.textContent = rank.emoji;
@@ -134,10 +122,10 @@
       const text = document.getElementById('rankProgressText');
       if (next) {
         const span = next.min - rank.min;
-        const done = s.points - rank.min;
+        const done = s.totalEarned - rank.min;
         const pct = Math.max(6, Math.min(100, (done / span) * 100));
         if (fill) fill.style.width = pct + '%';
-        if (text) text.textContent = `あと ${next.min - s.points} pt で ${next.emoji} ${next.name}`;
+        if (text) text.textContent = `累計 ${s.totalEarned.toLocaleString()} / ${next.min.toLocaleString()}pt（あと ${(next.min - s.totalEarned).toLocaleString()}pt）で ${next.name}`;
       } else {
         if (fill) fill.style.width = '100%';
         if (text) text.textContent = '最高位に到達！🎉';
@@ -150,7 +138,7 @@
           `今日は何する？<br>${namePart}頑張ろう！`,
           'クイズに挑戦してポイント獲得！',
           'イベントのQRコード、もう読んだ？',
-          next ? `あと ${next.min - s.points}pt で昇格だよ！` : 'あなたは北方領土総理！すごい！',
+          next ? `あと ${(next.min - s.totalEarned).toLocaleString()}pt で昇格だよ！` : 'あなたは北方領土総理！すごい！',
           'タップで違うメッセージに切り替えできるよ'
         ];
         bubble.innerHTML = `<span>${msgs[Math.floor(Math.random() * msgs.length)]}</span>`;
@@ -189,11 +177,11 @@
       const facts = document.getElementById('islandFacts');
       if (facts) {
         facts.innerHTML = (island.facts || []).map(f =>
-          `<li><span>${f.k}</span><b>${f.v}</b></li>`
+          `<li><span>${this.escapeHtml(f.k)}</span><b>${this.escapeHtml(f.v)}</b></li>`
         ).join('');
       }
       const body = document.getElementById('islandBody');
-      if (body) body.innerHTML = `<p>${island.body}</p>`;
+      if (body) body.textContent = island.body;
       this.openModal('islandModal');
     },
 
@@ -302,18 +290,26 @@
     },
 
     /* ---------------- Achievement popup ---------------- */
+    hideAchievement() {
+      clearTimeout(this._achieveTimer);
+      clearTimeout(this._achieveHideTimer);
+      cancelAnimationFrame(this._achieveFrame);
+      const pop = document.getElementById('achievePop');
+      if (pop) { pop.classList.remove('show'); pop.hidden = true; }
+    },
+
     showAchievement(ach) {
       const pop = document.getElementById('achievePop');
       if (!pop || !ach) return;
+      this.hideAchievement();
       document.getElementById('achievePopIcon').textContent = ach.icon || '🏅';
       document.getElementById('achievePopTitle').textContent = ach.name || '';
       document.getElementById('achievePopDesc').textContent = ach.desc || '';
       pop.hidden = false;
-      requestAnimationFrame(() => pop.classList.add('show'));
-      clearTimeout(this._achieveTimer);
+      this._achieveFrame = requestAnimationFrame(() => pop.classList.add('show'));
       this._achieveTimer = setTimeout(() => {
         pop.classList.remove('show');
-        setTimeout(() => { pop.hidden = true; }, 300);
+        this._achieveHideTimer = setTimeout(() => { pop.hidden = true; }, 300);
       }, 3600);
     },
 

@@ -17,13 +17,14 @@
 - **権利:** © 久保歩夢 / ViFight — 本アプリのために描き下ろされたオリジナルキャラクター。
 - **備考:** `mascot-main.png` は正面ポーズ、`mascot-tea.png` はお茶を持つポーズ、`mascot-face.png` は
   丸型アバター・階級認定証・アプリアイコン用のバストアップ。いずれも同一の原画から生成しています。
-  `assets/images/icon-192.png` / `icon-512.png` / `icon-maskable-512.png` も同キャラクターから作成。
+  アプリアイコンは四島をイメージした背景の手前に同キャラクターを配置したイラストです。
+  `assets/images/icon-source.png` から `scripts/render-app-icons.cjs` でPWA・LINE用サイズを生成します。
 
 ---
 
 ## Maps / 地図
 
-### `assets/images/hoppou/four-islands-map.jpg`
+### `assets/images/hoppou/four-islands-map.png`
 - **Title:** Kuril Islands - Japanese claim
 - **Source:** Wikimedia Commons
 - **License:** Public Domain
@@ -47,7 +48,7 @@
 - **Source:** Wikimedia Commons
 - **License:** CC BY-SA 4.0
 
-### `assets/images/hoppou/kunashir-view.jpg` (国後島)
+### `assets/images/hoppou/kunashir.jpg` / `kunashir-view.jpg` (国後島)
 - **Source:** Wikimedia Commons
 - **License:** CC BY-SA 3.0 / 4.0
 - **Usage:** ホーム画面ヒーロー背景、ゴールドランクイメージ、"四つの島" カード
@@ -69,6 +70,11 @@
 ---
 
 ## Nature / 自然
+
+### `assets/images/hoppou/tufted-puffin.jpg` (エトピリカ)
+- **Photographer:** Gregory Smith (via Flickr → Wikimedia Commons)
+- **License:** CC BY-SA 2.0
+- **Usage:** 参考素材（根室市の市の鳥・エトピリカ。配色パレットのモチーフ）
 
 ### `assets/images/hoppou/clione.jpg` (クリオネ)
 - **Source:** NOAA (via Wikimedia Commons)
@@ -95,6 +101,15 @@
 - **M PLUS Rounded 1c** — 補助見出し
 - **Kosugi Maru** — 補助体裁
 - **Yuji Syuku** — ライセンスカードの署名欄
+
+## 同梱ライブラリ
+
+- Firebase Web SDK: Apache-2.0。`client/firebase-entry.js` から同梱。
+- jsQR 1.4.0: Apache-2.0。`client/qr-entry.js` から同梱。
+- LINE LIFF 2.31.2: LINE Developers Agreementに基づく利用。`client/line-entry.js` から同梱。公式のnpmパッケージを使用しています。
+- qrcode 1.5.4: MIT。管理画面のQR画像生成に使用。
+- Lucide 0.468.0: ISC。管理画面の操作アイコンに使用。
+- dijkstrajs: MIT。qrcodeの依存。上記管理画面バンドルのライセンス本文は `js/vendor/ADMIN-LICENSES.txt` に同梱。
 
 ---
 

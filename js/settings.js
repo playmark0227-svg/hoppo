@@ -50,6 +50,7 @@
     wrap.querySelectorAll('[data-frame]').forEach(btn => {
       btn.addEventListener('click', () => {
         Store.updateProfile({ avatarFrame: btn.dataset.frame });
+        window.Cloud?.markProfileDirty?.();
         renderFramePicker();
         const p = Store.getProfile();
         refreshAllAvatars(p.avatarFrame, p.avatarPattern);
@@ -73,6 +74,7 @@
     wrap.querySelectorAll('[data-pattern]').forEach(btn => {
       btn.addEventListener('click', () => {
         Store.updateProfile({ avatarPattern: btn.dataset.pattern });
+        window.Cloud?.markProfileDirty?.();
         renderPatternPicker();
         const p = Store.getProfile();
         refreshAllAvatars(p.avatarFrame, p.avatarPattern);
@@ -90,9 +92,9 @@
               data-island="${island.id}" role="radio" aria-checked="${profile.favoriteIsland === island.id}">
         <span class="island-chip-photo" style="background-image: url('${island.image}');"></span>
         <span class="island-chip-meta">
-          <span class="island-chip-en">${island.en}</span>
-          <span class="island-chip-name">${island.name}</span>
-          <span class="island-chip-desc">${island.desc}</span>
+          <span class="island-chip-en">${UI.escapeHtml(island.en)}</span>
+          <span class="island-chip-name">${UI.escapeHtml(island.name)}</span>
+          <span class="island-chip-desc">${UI.escapeHtml(island.desc)}</span>
         </span>
         <span class="island-chip-check" aria-hidden="true">✓</span>
       </button>
@@ -101,6 +103,7 @@
       btn.addEventListener('click', () => {
         // 島を選んだら着せ替えテーマも自動でON
         Store.updateProfile({ favoriteIsland: btn.dataset.island, islandThemeOn: true });
+        window.Cloud?.markProfileDirty?.();
         renderIslandPicker();
         renderPreview();
         syncIslandThemeToggle();
@@ -127,7 +130,7 @@
   function renderPreview() {
     const s = Store.get();
     const profile = s.profile;
-    const rank = window.getRankByPoints(s.points);
+    const rank = window.getRankByPoints(s.totalEarned);
 
     const previewName = document.getElementById('settingsPreviewName');
     if (previewName) previewName.textContent = s.name || 'ゲスト';
@@ -211,6 +214,7 @@
     if (nameInput) {
       nameInput.addEventListener('input', () => {
         Store.state.name = nameInput.value.trim().slice(0, 12) || 'ゲスト';
+        window.Cloud?.markProfileDirty?.();
         UI.refreshHeader();
         renderPreview();
         scheduleCommit();
@@ -220,6 +224,7 @@
     if (bioInput) {
       bioInput.addEventListener('input', () => {
         Store.state.profile.bio = bioInput.value.slice(0, 80);
+        window.Cloud?.markProfileDirty?.();
         if (bioCount) bioCount.textContent = bioInput.value.length;
         renderPreview();
         scheduleCommit();
@@ -229,6 +234,7 @@
     if (regionInput) {
       regionInput.addEventListener('input', () => {
         Store.state.profile.region = regionInput.value.slice(0, 24);
+        window.Cloud?.markProfileDirty?.();
         renderPreview();
         scheduleCommit();
       });
@@ -237,6 +243,7 @@
     if (birthdayInput) {
       birthdayInput.addEventListener('change', () => {
         Store.updateProfile({ birthday: birthdayInput.value });
+        window.Cloud?.markProfileDirty?.();
       });
     }
 
@@ -286,12 +293,15 @@
 
   function bindDataButtons() {
     const exportBtn = document.getElementById('settingsExportBtn');
+    const cloudMode = !!window.Cloud?.enabled;
+    if (cloudMode && exportBtn) {
+      exportBtn.querySelector('strong').textContent = '表示中の学習記録を保存';
+      exportBtn.querySelector('small').textContent = '端末で表示中の内容をJSON形式で保存';
+    }
     if (exportBtn) {
       exportBtn.addEventListener('click', () => {
         try {
-          // LINE連携の情報はバックアップに含めない。他人に渡ったファイルから
-          // LINEのユーザーIDが読めてしまうし、連携はログインし直せば復元できる。
-          const { line, ...s } = Store.get();
+          const s = Store.get();
           const json = JSON.stringify(s, null, 2);
           const blob = new Blob([json], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
@@ -313,9 +323,17 @@
 
     const importBtn = document.getElementById('settingsImportBtn');
     const importFile = document.getElementById('settingsImportFile');
+    if (cloudMode && importBtn) {
+      importBtn.disabled = true;
+      importBtn.querySelector('small').textContent = 'クラウドのポイントへ取り込みできません';
+    }
     if (importBtn && importFile) {
-      importBtn.addEventListener('click', () => importFile.click());
+      importBtn.addEventListener('click', () => {
+        if (window.Cloud?.enabled) return UI.toast('端末内データを本番ポイントへ取り込むことはできません。', 'bad');
+        importFile.click();
+      });
       importFile.addEventListener('change', () => {
+        if (window.Cloud?.enabled) return;
         const file = importFile.files && importFile.files[0];
         if (!file) return;
         const reader = new FileReader();
@@ -325,8 +343,6 @@
             if (typeof data !== 'object' || !data) throw new Error('invalid');
             if (!confirm('現在のデータを上書きしてインポートしますか？')) return;
             // 既知キーのみ取り込む（未知キー・巨大画像の混入を防ぐ）
-            // 'line' は意図的に除外：細工したファイルで他人のLINE IDを
-            // 埋め込まれないようにする。連携はLINEでログインし直して復元する。
             const ALLOWED = ['userId','name','createdAt','points','totalEarned','quizResults',
               'usedQrCodes','owned','history','lastLoginDate','loginStreak','longestStreak',
               'loginTotal','achievements','stamps','social','flags','profile','settings'];
@@ -395,8 +411,13 @@
     }
 
     const resetBtn = document.getElementById('settingsResetBtn');
+    if (cloudMode && resetBtn) {
+      resetBtn.disabled = true;
+      resetBtn.querySelector('small').textContent = 'クラウドの記録はアカウント管理で削除できます';
+    }
     if (resetBtn) {
       resetBtn.addEventListener('click', () => {
+        if (window.Cloud?.enabled) return UI.toast('クラウドの学習記録は端末からリセットできません。アカウント設定で削除できます。', 'bad');
         if (!confirm('全てのデータをリセットします。よろしいですか？\nこの操作は元に戻せません。')) return;
         Store.reset();
         UI.toast('データをリセットしました', 'good');
@@ -445,7 +466,8 @@
 
   let _lastAvatarSrc = null;
   function renderAvatarImage() {
-    const src = UI.avatarSrc();
+    const p = Store.getProfile();
+    const src = p.avatarImage || 'assets/characters/mascot-face.png';
     // 画像が変わっていない commit（タイピング・ポイント加算等）では何もしない
     if (src === _lastAvatarSrc) return;
     _lastAvatarSrc = src;
@@ -458,9 +480,7 @@
       img.src = src;
     });
     // Toggle a "has custom image" data flag for CSS hooks
-    // （マスコット既定画像以外なら「独自アイコンあり」扱い）
-    const isDefault = src === 'assets/characters/mascot-face.png';
-    document.documentElement.dataset.hasAvatar = isDefault ? '0' : '1';
+    document.documentElement.dataset.hasAvatar = p.avatarImage ? '1' : '0';
   }
 
   function readFileAsDataURL(file) {
@@ -553,117 +573,12 @@
 
   /* ---------------- Init ---------------- */
 
-  /* ---------------- LINE連携カード ----------------
-     js/config.js に liffId を入れていない場合はセクションごと非表示にする。 */
-  function renderLine() {
-    const section = document.getElementById('lineSection');
-    if (!section) return;
-    if (!window.Line || !Line.isConfigured) { section.hidden = true; return; }
-    section.hidden = false;
-
-    const st = Line.getState();
-    const saved = Store.getLine();
-    const linked = !!saved.userId;
-
-    const avatarEl = document.getElementById('lineStatusAvatar');
-    const stateEl = document.getElementById('lineStatusState');
-    const nameEl = document.getElementById('lineStatusName');
-    const actions = document.getElementById('lineActions');
-    const note = document.getElementById('lineNote');
-    if (!actions) return;
-
-    if (avatarEl) {
-      avatarEl.src = saved.pictureUrl || UI.avatarSrc();
-      // LINEのアイコンが読めなかったらマスコットに戻す（壊れ画像を出さない）
-      avatarEl.onerror = () => { avatarEl.onerror = null; avatarEl.src = 'assets/characters/mascot-face.png'; };
-    }
-
-    actions.innerHTML = '';
-    const addBtn = (label, cls, onClick) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'btn ' + cls;
-      b.textContent = label;
-      b.addEventListener('click', onClick);
-      actions.appendChild(b);
-      return b;
-    };
-
-    if (linked) {
-      stateEl.textContent = st.inClient ? 'LINEアプリ内で連携中' : '連携済み';
-      nameEl.textContent = saved.displayName || '(名前を取得できませんでした)';
-      addBtn('LINEの名前を使う', 'btn-outline', () => {
-        if (!saved.displayName) { UI.toast('LINEの名前を取得できていません', 'bad'); return; }
-        Store.setName(saved.displayName.slice(0, 12));
-        UI.refreshHeader(); UI.refreshHome(); refresh();
-        UI.toast('ニックネームをLINEの名前にしました', 'good');
-      });
-      addBtn('LINEのアイコンを使う', 'btn-outline', async () => {
-        UI.toast('アイコンを取り込んでいます…');
-        const r = await Line.importPictureAsAvatar();
-        if (r.ok) {
-          renderAvatarImage(); renderPreview(); refresh();
-          UI.toast('プロフィール画像をLINEのアイコンにしました', 'good');
-        } else if (r.reason === 'cors') {
-          UI.toast('このアイコンは取り込めませんでした（表示のみ利用します）', 'bad', 3200);
-        } else {
-          UI.toast('アイコンを取り込めませんでした', 'bad');
-        }
-      });
-      addBtn('連携を解除', 'btn-ghost', () => {
-        if (!confirm('LINE連携を解除しますか？\nポイントや履歴はこの端末に残ります。')) return;
-        Line.logout();
-        refresh(); UI.refreshHeader(); UI.refreshHome();
-        UI.toast('LINE連携を解除しました', 'good');
-      });
-      if (note) {
-        note.textContent = 'ポイントや履歴はこの端末の中だけに保存されます。'
-          + '別の端末で開くと引き継がれない点にご注意ください。';
-      }
-      return;
-    }
-
-    // ---- 未連携 ----
-    if (!st.ready) {
-      stateEl.textContent = 'LINE連携を準備できませんでした';
-      nameEl.textContent = st.error === 'not-configured'
-        ? 'LIFF ID が設定されていません'
-        : 'しばらくしてから、もう一度お試しください';
-      if (note) note.textContent = 'LINE連携が使えなくても、アプリは通常どおりご利用いただけます。';
-      return;
-    }
-
-    stateEl.textContent = '未連携';
-    nameEl.textContent = 'LINEでログインすると、名前とアイコンが自動で入ります';
-    // 分岐ごとに必ず文言を書き戻す。初回描画は LIFF 初期化前（ready=false）を通るため、
-    // ここで戻さないと「準備できませんでした」の文言が残ってしまう。
-    if (note) {
-      note.textContent = '連携してもポイントや履歴はこの端末の中だけに保存されます。'
-        + 'LINEへ送信されることはありません。';
-    }
-    addBtn('LINEでログイン', 'btn-primary', () => {
-      // ユーザー操作起点でのみログインへ遷移する（自動リダイレクトはしない）
-      if (!Line.login()) UI.toast('LINEログインを開始できませんでした', 'bad');
-    });
-    if (Line.addFriendUrl) {
-      const a = document.createElement('a');
-      a.className = 'btn btn-outline';
-      a.href = Line.addFriendUrl;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      a.textContent = '公式アカウントを友だち追加';
-      actions.appendChild(a);
-    }
-  }
-
   function init() {
     renderFramePicker();
     renderPatternPicker();
     renderIslandPicker();
     renderPreview();
     renderInfo();
-    renderLine();
-    if (window.Line) Line.on(renderLine);
     bindBasicFields();
     bindToggles();
     bindDataButtons();
@@ -692,9 +607,15 @@
     renderIslandPicker();
     renderPreview();
     renderInfo();
-    renderLine();
     renderAvatarImage();
   }
 
-  window.Settings = { init, refresh, renderAvatarImage };
+  function syncFields() {
+    const s = Store.get(), p = Store.getProfile();
+    [['settingsName', s.name], ['settingsBio', p.bio], ['settingsRegion', p.region], ['settingsBirthday', p.birthday]].forEach(([id, value]) => {
+      const field = document.getElementById(id); if (field) field.value = value || '';
+    });
+    refresh();
+  }
+  window.Settings = { init, refresh, renderAvatarImage, syncFields };
 })();

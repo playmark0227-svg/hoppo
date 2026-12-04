@@ -3,10 +3,10 @@
    ============================================================ */
 (function() {
   function priceTier(price) {
-    if (price < 100) return 'ENTRY';
-    if (price < 300) return 'NORMAL';
-    if (price < 500) return 'RARE';
-    if (price < 800) return 'EPIC';
+    if (price < 2500) return 'ENTRY';
+    if (price < 7500) return 'NORMAL';
+    if (price < 12500) return 'RARE';
+    if (price < 20000) return 'EPIC';
     return 'LEGEND';
   }
 
@@ -17,30 +17,31 @@
 
     const grid = document.getElementById('shopGrid');
     if (grid) {
+      const exchangeUnavailable = !!window.Cloud?.enabled;
       grid.innerHTML = window.SHOP_ITEMS.map(item => {
         const owned = Store.ownsItem(item.id);
         const canBuy = s.points >= item.price;
-        const state = owned ? 'owned' : (canBuy ? '' : 'locked');
+        const state = owned ? 'owned' : (exchangeUnavailable || !canBuy ? 'locked' : '');
         const shortage = item.price - s.points;
-        const btnLabel = owned ? '獲得済' : (canBuy ? '交換する' : `あと ${shortage.toLocaleString()}pt`);
+        const btnLabel = exchangeUnavailable ? '交換準備中' : owned ? '獲得済' : (canBuy ? '交換する' : `あと ${shortage.toLocaleString()}pt`);
         const accent = item.accent || 'coral';
         return `
           <div class="shop-item ${state}" data-item="${item.id}" data-accent="${accent}">
             <div class="shop-item-img">
-              <span class="shop-item-emoji">${item.emoji}</span>
+              ${item.image ? `<img class="managed-product-image" src="${UI.escapeHtml(item.image)}" alt="${UI.escapeHtml(item.name)}" loading="lazy">` : `<span class="shop-item-emoji">${UI.escapeHtml(item.emoji)}</span>`}
               <span class="shop-item-sticker">${priceTier(item.price)}</span>
             </div>
-            <div class="shop-item-name">${item.name}</div>
-            <div class="shop-item-desc">${item.desc}</div>
+            <div class="shop-item-name">${UI.escapeHtml(item.name)}</div>
+            <div class="shop-item-desc">${UI.escapeHtml(item.desc)}</div>
             <div class="shop-item-foot">
               <span class="shop-item-price"><svg class="icon icon-sm"><use href="#i-star"/></svg> ${item.price.toLocaleString()}pt</span>
-              <button class="shop-item-btn" ${owned || !canBuy ? 'disabled' : ''}
+              <button class="shop-item-btn" ${exchangeUnavailable || owned || !canBuy ? 'disabled' : ''}
                 data-buy="${item.id}">${btnLabel}</button>
             </div>
             ${owned ? '<div class="shop-item-owned-stamp">獲得済</div>' : ''}
           </div>
         `;
-      }).join('');
+      }).join('') || '<p class="content-empty">掲載中の商品はありません。</p>';
       grid.querySelectorAll('[data-buy]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -71,13 +72,14 @@
   }
 
   function buy(itemId) {
+    if (window.Cloud?.enabled) { UI.toast('実物グッズ交換は準備中です。配送と送料の受付はまだ開始していません。'); return; }
     const item = window.SHOP_ITEMS.find(i => i.id === itemId);
     if (!item) return;
     if (Store.ownsItem(itemId)) {
       UI.toast('既に獲得済みです');
       return;
     }
-    const ok = confirm(`「${item.name}」を ${item.price}pt で交換しますか？`);
+    const ok = confirm(`「${item.name}」を ${item.price.toLocaleString()}pt で交換しますか？`);
     if (!ok) return;
     const success = Store.spendPoints(item.price, { type: 'spend', label: item.name });
     if (!success) {
@@ -124,17 +126,17 @@
     grid.innerHTML = items.map(item => `
       <div class="furusato-item" data-accent="${item.accent || 'coral'}">
         <div class="furusato-item-img">
-          <span class="furusato-item-emoji">${item.emoji}</span>
-          <span class="furusato-item-cat">${item.category}</span>
+          ${item.image ? `<img class="managed-product-image" src="${UI.escapeHtml(item.image)}" alt="${UI.escapeHtml(item.name)}" loading="lazy">` : `<span class="furusato-item-emoji">${UI.escapeHtml(item.emoji)}</span>`}
+          <span class="furusato-item-cat">${UI.escapeHtml(item.category)}</span>
         </div>
-        <div class="furusato-item-name">${item.name}</div>
-        <div class="furusato-item-desc">${item.desc}</div>
+        <div class="furusato-item-name">${UI.escapeHtml(item.name)}</div>
+        <div class="furusato-item-desc">${UI.escapeHtml(item.desc)}</div>
         <div class="furusato-item-foot">
           <span class="furusato-item-amount">寄附 ¥${item.amount.toLocaleString()}〜</span>
           <button class="furusato-item-btn" data-furusato="${item.id}">詳細</button>
         </div>
       </div>
-    `).join('');
+    `).join('') || '<p class="content-empty">掲載中の返礼品情報はありません。</p>';
     grid.querySelectorAll('[data-furusato]').forEach(btn => {
       btn.addEventListener('click', () => openFurusatoDetail(btn.dataset.furusato));
     });
@@ -149,7 +151,7 @@
       `公式のふるさと納税ポータルで詳細を確認しますか？`
     );
     if (ok) {
-      window.open('https://www.furusato-tax.jp/city/info/01223', '_blank', 'noopener');
+      window.open(item.url || 'https://www.furusato-tax.jp/city/info/01223', '_blank', 'noopener,noreferrer');
     }
   }
 
