@@ -85,9 +85,13 @@
 
     const body = document.getElementById('stampBody');
     if (body) {
-      body.textContent = got
-        ? `${s.body}${s.address ? '\n所在地：' + s.address : ''}${s.archived ? '\n※このスタンプの新規配布は終了しています。' : ''}`
-        : `このスタンプは「${s.area}」エリアのイベント・施設で発行されたQRコードを読み取ると取得できます。${window.Cloud?.enabled ? '' : 'プレビューではデモコードでも体験できます。'}`;
+      if (got) {
+        body.textContent = `${s.body}${s.address ? '\n所在地：' + s.address : ''}${s.archived ? '\n※このスタンプの新規配布は終了しています。' : ''}`;
+      } else if (window.QR?.paused) {
+        body.textContent = 'このスタンプの取得は準備中です。';
+      } else {
+        body.textContent = `このスタンプは「${s.area}」エリアのイベント・施設で発行されたQRコードを読み取ると取得できます。${window.Cloud?.enabled ? '' : 'プレビューではデモコードでも体験できます。'}`;
+      }
     }
     const oldMap = document.getElementById('stampMapLink');
     oldMap?.remove();
@@ -102,6 +106,7 @@
   }
 
   function renderDemoCodes() {
+    if (window.QR?.paused) return;
     const wrap = document.getElementById('stampDemoList');
     if (!wrap) return;
     const codes = Object.entries(window.STAMP_CODES || {});
@@ -128,7 +133,7 @@
   function bind() {
     const toggle = document.getElementById('stampDemoToggle');
     const box = document.getElementById('stampDemoBox');
-    if (toggle && box) {
+    if (toggle && box && !window.QR?.paused) {
       if (window.Cloud?.enabled) { toggle.hidden = true; box.hidden = true; }
       toggle.addEventListener('click', () => {
         const open = !box.hidden;

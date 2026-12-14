@@ -137,7 +137,7 @@
         const msgs = [
           `今日は何する？<br>${namePart}頑張ろう！`,
           'クイズに挑戦してポイント獲得！',
-          'イベントのQRコード、もう読んだ？',
+          window.QR?.paused ? '「スタンプ」からゆかりの地を見てみよう。' : 'イベントのQRコード、もう読んだ？',
           next ? `あと ${(next.min - s.totalEarned).toLocaleString()}pt で昇格だよ！` : 'あなたは北方領土総理！すごい！',
           'タップで違うメッセージに切り替えできるよ'
         ];
@@ -214,7 +214,7 @@
       const s = Store.get();
       const items = (s.history || []).slice(0, 50);
       if (items.length === 0) {
-        list.innerHTML = `<li class="history-empty">まだ履歴がありません。クイズやQRに挑戦してみよう！</li>`;
+        list.innerHTML = '<li class="history-empty">ポイント履歴はまだありません。</li>';
       } else {
         list.innerHTML = items.map(h => {
           const d = new Date(h.at);

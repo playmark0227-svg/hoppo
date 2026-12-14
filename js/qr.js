@@ -3,6 +3,7 @@
    Uses jsQR, loaded lazily on first use.
    ============================================================ */
 (function() {
+  const paused = document.documentElement.hasAttribute('data-qr-paused');
   let stream = null;
   let scanning = false;
   let rafId = null;
@@ -14,7 +15,7 @@
       if (window.jsQR) { resolve(window.jsQR); return; }
       const s = document.createElement('script');
       // Pinned in package-lock.json and served from the app's own origin.
-      s.src = 'js/vendor/jsqr.js?v=59';
+      s.src = 'js/vendor/jsqr.js?v=60';
       s.crossOrigin = 'anonymous';
       s.referrerPolicy = 'no-referrer';
       s.onload = () => resolve(window.jsQR);
@@ -116,6 +117,7 @@
   }
 
   async function redeem(code) {
+    if (paused) { UI.toast('QR読み取りは準備中です。'); return; }
     if (window.Cloud?.enabled) {
       if (!Cloud.account) return Cloud.open();
       try {
@@ -153,6 +155,8 @@
   }
 
   function bind() {
+    if (paused) return;
+    document.querySelector('[aria-describedby="navQrStatus"]')?.removeAttribute('aria-describedby');
     if (window.Cloud?.enabled) {
       document.getElementById('qrShowDemo')?.setAttribute('hidden', '');
       document.querySelectorAll('[data-copy]').forEach(button => button.hidden = true);
@@ -243,5 +247,5 @@
     }
   }
 
-  window.QR = { init: bind, stop: stopScan, redeem };
+  window.QR = { paused, init: bind, stop: stopScan, redeem };
 })();

@@ -14,6 +14,7 @@
     if (news) {
       news.replaceChildren();
       (catalog.notices || []).forEach(item => {
+        if (window.QR?.paused && item.id === 'event' && item.body === 'イベント会場のQRコードを探してみましょう。') return;
         const li = document.createElement('li');
         const dot = document.createElement('span'); dot.className = 'news-dot';
         li.append(dot);
