@@ -137,7 +137,7 @@
         const msgs = [
           `今日は何する？<br>${namePart}頑張ろう！`,
           'クイズに挑戦してポイント獲得！',
-          window.QR?.paused ? '「スタンプ」からゆかりの地を見てみよう。' : 'イベントのQRコード、もう読んだ？',
+          window.QR?.paused ? '四島の紹介を見てみよう。' : 'イベントのQRコード、もう読んだ？',
           next ? `あと ${(next.min - s.totalEarned).toLocaleString()}pt で昇格だよ！` : 'あなたは北方領土総理！すごい！',
           'タップで違うメッセージに切り替えできるよ'
         ];

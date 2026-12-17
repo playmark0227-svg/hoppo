@@ -157,6 +157,7 @@
   function bind() {
     if (paused) return;
     document.querySelector('[aria-describedby="navQrStatus"]')?.removeAttribute('aria-describedby');
+    document.querySelector('[aria-describedby="navStampStatus"]')?.removeAttribute('aria-describedby');
     if (window.Cloud?.enabled) {
       document.getElementById('qrShowDemo')?.setAttribute('hidden', '');
       document.querySelectorAll('[data-copy]').forEach(button => button.hidden = true);

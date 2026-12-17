@@ -1725,6 +1725,9 @@ html[data-qr-paused] .nav-btn-center-ring { display: none !important; }
 .qr-pause-panel > .icon { color: var(--c-ocean-deep); }
 .qr-pause-panel h3 { margin: 10px 0 6px; }
 .qr-pause-panel p { margin: 0 0 20px; color: var(--c-ink-soft); }
+.qr-pause-panel p:last-child { margin-bottom: 0; }
+.stamp-earned-heading { margin: 24px 0 12px; }
+.stamp-nav-status { display: block; font-size: 0.5rem; line-height: 1.1; letter-spacing: 0; }
 .qr-nav-status { flex: 0 0 auto; color: var(--c-ink-soft); font-size: 0.72rem; }
 html[data-qr-paused] .nav-btn.nav-btn-center {
   color: var(--c-ink);

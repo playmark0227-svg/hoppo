@@ -156,6 +156,7 @@
         <button type="button" class="ds-nav-link" data-goto="stamps">
           <span class="ds-nav-icon"><svg class="icon"><use href="#i-pin"/></svg></span>
           <span class="ds-nav-label">スタンプ</span>
+          <small class="qr-pause qr-nav-status">準備中</small>
         </button>
         <button type="button" class="ds-nav-link" data-goto="social">
           <span class="ds-nav-icon"><svg class="icon"><use href="#i-medal"/></svg></span>
@@ -395,7 +396,8 @@
             <div class="quick-tile-inner">
               <div class="quick-icon-wrap"><svg class="icon icon-lg"><use href="#i-pin"/></svg></div>
               <div class="quick-label">スタンプ</div>
-              <div class="quick-sub">ご当地スタンプ集め</div>
+              <div class="quick-sub qr-available">ご当地スタンプ集め</div>
+              <div class="quick-sub qr-pause">準備中</div>
             </div>
           </button>
           <button class="quick-tile quick-social" data-goto="social">
@@ -471,7 +473,10 @@
             <span class="news-head-icon"><svg class="icon"><use href="#i-megaphone"/></svg></span>
             <span>お知らせ</span>
           </div>
-          <ul class="news-list">
+          <ul class="news-list qr-pause">
+            <li><span class="news-dot"></span>QR読み取りとスタンプラリーは準備中です。</li>
+          </ul>
+          <ul class="news-list" id="publishedNewsList">
             <li><span class="news-dot"></span>毎日ログインで <b>+5pt</b>（最大15ptまでアップ）</li>
             <li><span class="news-dot"></span>新しいクイズが追加されました</li>
             <li class="qr-available"><span class="news-dot"></span>イベント会場のQRを探してみよう</li>
@@ -565,8 +570,8 @@
         <div class="qr-pause qr-pause-panel">
           <svg class="icon icon-lg" aria-hidden="true"><use href="#i-info"/></svg>
           <h3>QR読み取りは準備中です</h3>
-          <p>イベントの参加ポイントとスタンプは、準備が整い次第取得できます。</p>
-          <button type="button" class="btn btn-ghost" data-goto="stamps">スタンプを見る</button>
+          <p>イベントの参加ポイントは、受付開始後に取得できます。</p>
+          <button type="button" class="btn btn-ghost" data-goto="stamps">スタンプの案内を見る</button>
         </div>
 
         <div class="qr-scanner qr-available">
@@ -880,13 +885,19 @@
       <!-- STAMPS（スタンプラリー） -->
       <section class="page page-stamps" data-page="stamps" hidden>
         <div class="page-head">
-          <div class="page-head-kicker">STAMP RALLY</div>
+          <div class="page-head-kicker qr-available">STAMP RALLY</div>
           <h2>ご当地スタンプ</h2>
-          <p class="page-desc">根室・北方領土ゆかりの地をめぐって集めよう</p>
+          <p class="page-desc qr-available">根室・北方領土ゆかりの地をめぐって集めよう</p>
+        </div>
+
+        <div class="qr-pause qr-pause-panel">
+          <svg class="icon icon-lg" aria-hidden="true"><use href="#i-info"/></svg>
+          <h3>スタンプラリーは準備中です</h3>
+          <p>イベントや施設でのスタンプ取得は、準備が整い次第ご案内します。</p>
         </div>
 
         <!-- Progress -->
-        <div class="stamp-progress-card">
+        <div class="stamp-progress-card qr-available">
           <div class="stamp-progress-meta">
             <span class="stamp-progress-label">あつめたスタンプ</span>
             <span class="stamp-progress-count" id="stampCounter">0 / 10</span>
@@ -894,11 +905,11 @@
           <div class="stamp-progress-bar">
             <div class="stamp-progress-fill" id="stampProgressFill"></div>
           </div>
-          <p class="stamp-progress-hint qr-available">イベント会場やゆかりの地のQRコードを読み取るとスタンプが押されます</p>
-          <p class="stamp-progress-hint qr-pause">QR読み取りによるスタンプの新規取得は準備中です。</p>
+          <p class="stamp-progress-hint">イベント会場やゆかりの地のQRコードを読み取るとスタンプが押されます</p>
         </div>
 
         <!-- Pokédex-style grid -->
+        <h3 class="qr-pause stamp-earned-heading" id="stampEarnedHeading" hidden>取得済みのスタンプ</h3>
         <div class="stamp-grid" id="stampGrid"></div>
 
         <!-- Demo codes -->
@@ -1269,14 +1280,14 @@
           <span class="nav-label">クイズ</span>
           <span class="nav-pill" aria-hidden="true"></span>
         </button>
-        <button class="nav-btn" data-goto="stamps" aria-label="スタンプ">
+        <button class="nav-btn" data-goto="stamps" aria-label="スタンプ" aria-describedby="navStampStatus">
           <span class="nav-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 21s6.5-6.2 6.5-11A6.5 6.5 0 0 0 5.5 10c0 4.8 6.5 11 6.5 11z"></path>
               <circle cx="12" cy="9.8" r="2.4"></circle>
             </svg>
           </span>
-          <span class="nav-label">スタンプ</span>
+          <span class="nav-label">スタンプ<small class="qr-pause stamp-nav-status" id="navStampStatus">準備中</small></span>
           <span class="nav-pill" aria-hidden="true"></span>
         </button>
         <button class="nav-btn nav-btn-center" data-goto="qr" aria-label="QR読み取り" aria-describedby="navQrStatus">

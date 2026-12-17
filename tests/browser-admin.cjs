@@ -81,10 +81,9 @@ async function main() {
     await page.screenshot({ path: path.join(shots, 'desktop-stamp-editor.png'), fullPage: true });
     await form.getByRole('button', { name: '公開', exact: true }).click(); await saved(page, /公開しました/);
     await member.page.evaluate(() => UI.go('stamps'));
-    await member.page.locator(`[data-stamp="${stampId}"]`).click();
-    assert.match(await member.page.locator('#stampFacts').textContent(), /案内所のQR/);
-    assert.match(await member.page.locator('#stampMapLink').getAttribute('href'), /43.385,145.817/);
-    await member.page.locator('#stampModal [data-close]').last().click(); await member.page.waitForTimeout(300);
+    await member.page.getByRole('heading', { name: 'スタンプラリーは準備中です' }).waitFor();
+    assert.equal(await member.page.locator('#stampGrid').isVisible(), false);
+    assert.equal(await member.page.locator(`[data-stamp="${stampId}"]`).count(), 0);
     await tab(page, 'イベントQR');
     await page.locator('#adminQRForm [name=label]').fill('納沙布岬 学習参加');
     await page.locator('#adminQRForm [name=stampId]').selectOption(stampId);
@@ -104,13 +103,19 @@ async function main() {
     assert.equal(await member.page.locator('.qr-manual').isVisible(), false);
     await member.page.evaluate(code => QR.redeem(code), code);
     assert.equal((await db.doc(`users/${member.uid}`).get()).data().points, 5);
-    await member.page.getByRole('button', { name: 'スタンプを見る' }).click();
+    await member.page.getByRole('button', { name: 'スタンプの案内を見る' }).click();
+    await member.page.getByRole('heading', { name: 'スタンプラリーは準備中です' }).waitFor();
     assert.equal(await member.page.locator('#stampDemoToggle').isVisible(), false);
     // Exercise redemption with the temporary pause removed in this emulator fixture.
     member.enableQrForTest();
-    await member.page.goto(`${origin}/index.html#qr`);
     await member.page.reload();
     await member.page.locator('#loader').waitFor({ state: 'detached' });
+    await member.page.locator(`[data-stamp="${stampId}"]`).click();
+    assert.match(await member.page.locator('#stampFacts').textContent(), /案内所のQR/);
+    assert.match(await member.page.locator('#stampMapLink').getAttribute('href'), /43.385,145.817/);
+    await member.page.locator('#stampModal [data-close]').last().click();
+    await member.page.locator('#stampModal').waitFor({ state: 'hidden' });
+    await member.page.locator('.bottom-nav [data-goto="qr"]').click();
     await member.page.locator('.qr-manual summary').click(); await member.page.locator('#qrManualInput').fill(code);
     await member.page.locator('#qrManualBtn').click();
     await member.page.waitForFunction(id => !!Store.get().stamps[id], stampId);

@@ -10,7 +10,7 @@
     window.RANKS.sort((a, b) => a.min - b.min);
     window.QUIZ_SOURCES = catalog.sources;
     revision = catalog.revision;
-    const news = document.querySelector('.news-list');
+    const news = document.getElementById('publishedNewsList');
     if (news) {
       news.replaceChildren();
       (catalog.notices || []).forEach(item => {
