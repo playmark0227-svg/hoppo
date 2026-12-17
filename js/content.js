@@ -10,10 +10,11 @@
     window.RANKS.sort((a, b) => a.min - b.min);
     window.QUIZ_SOURCES = catalog.sources;
     revision = catalog.revision;
-    const news = document.querySelector('.news-list');
+    const news = document.getElementById('publishedNewsList');
     if (news) {
       news.replaceChildren();
       (catalog.notices || []).forEach(item => {
+        if (window.QR?.paused && item.id === 'event' && item.body === 'イベント会場のQRコードを探してみましょう。') return;
         const li = document.createElement('li');
         const dot = document.createElement('span'); dot.className = 'news-dot';
         li.append(dot);

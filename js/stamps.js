@@ -18,11 +18,15 @@
 
     const stamps = (window.STAMPS || []).filter(s => !s.archived || Store.hasStamp(s.id));
     const earned = stamps.filter(s => Store.hasStamp(s.id)).length;
+    const paused = window.QR?.paused;
+    document.getElementById('stampEarnedHeading').hidden = !paused || earned === 0;
+    grid.hidden = paused && earned === 0;
 
     if (counter) counter.textContent = `${earned} / ${stamps.length}`;
     if (fill) fill.style.width = stamps.length ? `${(earned / stamps.length) * 100}%` : '0%';
 
-    grid.innerHTML = stamps.map(s => {
+    const visibleStamps = paused ? stamps.filter(s => Store.hasStamp(s.id)) : stamps;
+    grid.innerHTML = visibleStamps.map(s => {
       const got = Store.hasStamp(s.id);
       const at = got ? Store.get().stamps[s.id] : null;
       return `
@@ -36,7 +40,7 @@
           <span class="stamp-cell-sub">${got ? fmtDate(at) : 'タップでヒント'}</span>
         </button>
       `;
-    }).join('') || '<p class="content-empty">現在配布中のスタンプはありません。</p>';
+    }).join('') || (paused ? '' : '<p class="content-empty">現在配布中のスタンプはありません。</p>');
 
     grid.querySelectorAll('[data-stamp]').forEach(btn => {
       btn.addEventListener('click', () => showDetail(btn.dataset.stamp));
@@ -49,6 +53,7 @@
     const s = window.getStampById(id);
     if (!s) return;
     const got = Store.hasStamp(id);
+    if (!got && window.QR?.paused) return;
     const at = got ? Store.get().stamps[id] : null;
 
     const photo = document.getElementById('stampPhoto');
@@ -85,9 +90,11 @@
 
     const body = document.getElementById('stampBody');
     if (body) {
-      body.textContent = got
-        ? `${s.body}${s.address ? '\n所在地：' + s.address : ''}${s.archived ? '\n※このスタンプの新規配布は終了しています。' : ''}`
-        : `このスタンプは「${s.area}」エリアのイベント・施設で発行されたQRコードを読み取ると取得できます。${window.Cloud?.enabled ? '' : 'プレビューではデモコードでも体験できます。'}`;
+      if (got) {
+        body.textContent = `${s.body}${s.address ? '\n所在地：' + s.address : ''}${s.archived ? '\n※このスタンプの新規配布は終了しています。' : ''}`;
+      } else {
+        body.textContent = `このスタンプは「${s.area}」エリアのイベント・施設で発行されたQRコードを読み取ると取得できます。${window.Cloud?.enabled ? '' : 'プレビューではデモコードでも体験できます。'}`;
+      }
     }
     const oldMap = document.getElementById('stampMapLink');
     oldMap?.remove();
@@ -102,6 +109,7 @@
   }
 
   function renderDemoCodes() {
+    if (window.QR?.paused) return;
     const wrap = document.getElementById('stampDemoList');
     if (!wrap) return;
     const codes = Object.entries(window.STAMP_CODES || {});
@@ -128,7 +136,7 @@
   function bind() {
     const toggle = document.getElementById('stampDemoToggle');
     const box = document.getElementById('stampDemoBox');
-    if (toggle && box) {
+    if (toggle && box && !window.QR?.paused) {
       if (window.Cloud?.enabled) { toggle.hidden = true; box.hidden = true; }
       toggle.addEventListener('click', () => {
         const open = !box.hidden;

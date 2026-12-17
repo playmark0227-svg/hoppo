@@ -1708,6 +1708,33 @@ code { font-family: 'SFMono-Regular', ui-monospace, 'Kosugi Maru', monospace; }
    QR
    ============================================================ */
 .qr-scanner { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+html:not([data-qr-paused]) .qr-pause,
+html[data-qr-paused] .qr-available,
+html[data-qr-paused] .nav-btn-center .nav-icon,
+html[data-qr-paused] .nav-btn-center-ring { display: none !important; }
+
+.qr-pause-panel {
+  max-width: 580px;
+  margin: 0 auto;
+  padding: 32px 18px;
+  text-align: center;
+  background: #fff;
+  border: 1px solid var(--c-ocean-soft);
+  border-radius: 8px;
+}
+.qr-pause-panel > .icon { color: var(--c-ocean-deep); }
+.qr-pause-panel h3 { margin: 10px 0 6px; }
+.qr-pause-panel p { margin: 0 0 20px; color: var(--c-ink-soft); }
+.qr-pause-panel p:last-child { margin-bottom: 0; }
+.stamp-earned-heading { margin: 24px 0 12px; }
+.stamp-nav-status { display: block; font-size: 0.5rem; line-height: 1.1; letter-spacing: 0; }
+.qr-nav-status { flex: 0 0 auto; color: var(--c-ink-soft); font-size: 0.72rem; }
+html[data-qr-paused] .nav-btn.nav-btn-center {
+  color: var(--c-ink);
+  background: #ebedea;
+  box-shadow: 0 4px 12px rgba(43, 36, 53, 0.14);
+}
+.qr-nav-label { font-size: 0.72rem; font-weight: 800; white-space: nowrap; }
 .qr-controls { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; min-width: 0; }
 .qr-frame {
   width: 100%;

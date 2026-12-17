@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-qr-paused>
 <head>
   <meta charset="UTF-8">
 
@@ -36,25 +36,25 @@
   <meta property="og:title" content="北方領土ステータス">
   <meta property="og:description" content="クイズ・スタンプラリー・ランキングで、北方領土について楽しく学べるPWAアプリ。">
   <meta property="og:url" content="https://hoppo-status.vifight.com/">
-  <meta property="og:image" content="https://hoppo-status.vifight.com/assets/images/icon-512.png?v=59">
+  <meta property="og:image" content="https://hoppo-status.vifight.com/assets/images/icon-512.png?v=60">
   <meta property="og:locale" content="ja_JP">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="北方領土ステータス">
   <meta name="twitter:description" content="クイズ・スタンプラリー・ランキングで、北方領土について楽しく学べるPWAアプリ。">
-  <meta name="twitter:image" content="https://hoppo-status.vifight.com/assets/images/icon-512.png?v=59">
+  <meta name="twitter:image" content="https://hoppo-status.vifight.com/assets/images/icon-512.png?v=60">
   <link rel="canonical" href="https://hoppo-status.vifight.com/">
 
-  <link rel="manifest" href="manifest.webmanifest?v=59">
-  <link rel="apple-touch-icon" href="assets/images/icon-192.png?v=59">
-  <link rel="icon" href="assets/images/icon-192.png?v=59">
+  <link rel="manifest" href="manifest.webmanifest?v=60">
+  <link rel="apple-touch-icon" href="assets/images/icon-192.png?v=60">
+  <link rel="icon" href="assets/images/icon-192.png?v=60">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Yuji+Syuku&display=swap" rel="stylesheet" crossorigin="anonymous">
 
-  <link rel="stylesheet" href="css/style.css?v=59">
-  <link rel="stylesheet" href="css/account.css?v=59">
-  <link rel="stylesheet" href="css/admin.css?v=59">
+  <link rel="stylesheet" href="css/style.css?v=60">
+  <link rel="stylesheet" href="css/account.css?v=60">
+  <link rel="stylesheet" href="css/admin.css?v=60">
 </head>
 <body>
 
@@ -151,10 +151,12 @@
         <button type="button" class="ds-nav-link" data-goto="qr">
           <span class="ds-nav-icon"><svg class="icon"><use href="#i-camera"/></svg></span>
           <span class="ds-nav-label">QR読み取り</span>
+          <small class="qr-pause qr-nav-status">準備中</small>
         </button>
         <button type="button" class="ds-nav-link" data-goto="stamps">
           <span class="ds-nav-icon"><svg class="icon"><use href="#i-pin"/></svg></span>
           <span class="ds-nav-label">スタンプ</span>
+          <small class="qr-pause qr-nav-status">準備中</small>
         </button>
         <button type="button" class="ds-nav-link" data-goto="social">
           <span class="ds-nav-icon"><svg class="icon"><use href="#i-medal"/></svg></span>
@@ -369,7 +371,8 @@
             <div class="quick-tile-inner">
               <div class="quick-icon-wrap"><svg class="icon icon-lg"><use href="#i-camera"/></svg></div>
               <div class="quick-label">QR読み取り</div>
-              <div class="quick-sub">イベントで獲得</div>
+              <div class="quick-sub qr-available">イベントで獲得</div>
+              <div class="quick-sub qr-pause">準備中</div>
             </div>
           </button>
           <button class="quick-tile quick-shop" data-goto="shop">
@@ -393,7 +396,8 @@
             <div class="quick-tile-inner">
               <div class="quick-icon-wrap"><svg class="icon icon-lg"><use href="#i-pin"/></svg></div>
               <div class="quick-label">スタンプ</div>
-              <div class="quick-sub">ご当地スタンプ集め</div>
+              <div class="quick-sub qr-available">ご当地スタンプ集め</div>
+              <div class="quick-sub qr-pause">準備中</div>
             </div>
           </button>
           <button class="quick-tile quick-social" data-goto="social">
@@ -469,10 +473,13 @@
             <span class="news-head-icon"><svg class="icon"><use href="#i-megaphone"/></svg></span>
             <span>お知らせ</span>
           </div>
-          <ul class="news-list">
+          <ul class="news-list qr-pause">
+            <li><span class="news-dot"></span>QR読み取りとスタンプラリーは準備中です。</li>
+          </ul>
+          <ul class="news-list" id="publishedNewsList">
             <li><span class="news-dot"></span>毎日ログインで <b>+5pt</b>（最大15ptまでアップ）</li>
             <li><span class="news-dot"></span>新しいクイズが追加されました</li>
-            <li><span class="news-dot"></span>イベント会場のQRを探してみよう</li>
+            <li class="qr-available"><span class="news-dot"></span>イベント会場のQRを探してみよう</li>
           </ul>
         </div>
 
@@ -555,12 +562,19 @@
       <!-- QR -->
       <section class="page page-qr" data-page="qr" hidden>
         <div class="page-head">
-          <div class="page-head-kicker">イベントで獲得</div>
-          <h2>QRを読み取る</h2>
-          <p class="page-desc">会場のQRをカメラで読み込んでポイント獲得！</p>
+          <div class="page-head-kicker qr-available">イベントで獲得</div>
+          <h2>QR読み取り</h2>
+          <p class="page-desc qr-available">会場のQRをカメラで読み込んでポイント獲得！</p>
         </div>
 
-        <div class="qr-scanner">
+        <div class="qr-pause qr-pause-panel">
+          <svg class="icon icon-lg" aria-hidden="true"><use href="#i-info"/></svg>
+          <h3>QR読み取りは準備中です</h3>
+          <p>イベントの参加ポイントは、受付開始後に取得できます。</p>
+          <button type="button" class="btn btn-ghost" data-goto="stamps">スタンプの案内を見る</button>
+        </div>
+
+        <div class="qr-scanner qr-available">
           <div class="qr-frame">
             <video id="qrVideo" playsinline></video>
             <canvas id="qrCanvas" hidden></canvas>
@@ -871,13 +885,19 @@
       <!-- STAMPS（スタンプラリー） -->
       <section class="page page-stamps" data-page="stamps" hidden>
         <div class="page-head">
-          <div class="page-head-kicker">STAMP RALLY</div>
+          <div class="page-head-kicker qr-available">STAMP RALLY</div>
           <h2>ご当地スタンプ</h2>
-          <p class="page-desc">根室・北方領土ゆかりの地をめぐって集めよう</p>
+          <p class="page-desc qr-available">根室・北方領土ゆかりの地をめぐって集めよう</p>
+        </div>
+
+        <div class="qr-pause qr-pause-panel">
+          <svg class="icon icon-lg" aria-hidden="true"><use href="#i-info"/></svg>
+          <h3>スタンプラリーは準備中です</h3>
+          <p>イベントや施設でのスタンプ取得は、準備が整い次第ご案内します。</p>
         </div>
 
         <!-- Progress -->
-        <div class="stamp-progress-card">
+        <div class="stamp-progress-card qr-available">
           <div class="stamp-progress-meta">
             <span class="stamp-progress-label">あつめたスタンプ</span>
             <span class="stamp-progress-count" id="stampCounter">0 / 10</span>
@@ -889,10 +909,11 @@
         </div>
 
         <!-- Pokédex-style grid -->
+        <h3 class="qr-pause stamp-earned-heading" id="stampEarnedHeading" hidden>取得済みのスタンプ</h3>
         <div class="stamp-grid" id="stampGrid"></div>
 
         <!-- Demo codes -->
-        <div class="stamp-demo">
+        <div class="stamp-demo qr-available">
           <button type="button" class="stamp-demo-toggle" id="stampDemoToggle">
             <svg class="icon icon-sm"><use href="#i-camera"/></svg>
             <span>デモ用コードで体験する</span>
@@ -1259,17 +1280,18 @@
           <span class="nav-label">クイズ</span>
           <span class="nav-pill" aria-hidden="true"></span>
         </button>
-        <button class="nav-btn" data-goto="stamps" aria-label="スタンプ">
+        <button class="nav-btn" data-goto="stamps" aria-label="スタンプ" aria-describedby="navStampStatus">
           <span class="nav-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 21s6.5-6.2 6.5-11A6.5 6.5 0 0 0 5.5 10c0 4.8 6.5 11 6.5 11z"></path>
               <circle cx="12" cy="9.8" r="2.4"></circle>
             </svg>
           </span>
-          <span class="nav-label">スタンプ</span>
+          <span class="nav-label">スタンプ<small class="qr-pause stamp-nav-status" id="navStampStatus">準備中</small></span>
           <span class="nav-pill" aria-hidden="true"></span>
         </button>
-        <button class="nav-btn nav-btn-center" data-goto="qr" aria-label="QRを読み取る">
+        <button class="nav-btn nav-btn-center" data-goto="qr" aria-label="QR読み取り" aria-describedby="navQrStatus">
+          <span class="qr-pause qr-nav-label" id="navQrStatus">準備中</span>
           <span class="nav-btn-center-ring" aria-hidden="true"></span>
           <span class="nav-icon nav-icon-qr" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd">
@@ -1514,23 +1536,23 @@
     <canvas id="confetti" class="confetti"></canvas>
   </div>
 
-  <script defer src="js/data.js?v=59"></script>
-  <script defer src="js/quiz-extra.js?v=59"></script>
-  <script defer src="js/content.js?v=59"></script>
-  <script defer src="js/store.js?v=59"></script>
-  <script defer src="js/ui.js?v=59"></script>
-  <script defer src="js/cloud-config.js?v=59"></script>
-  <script defer src="js/cloud.js?v=59"></script>
-  <script defer src="js/achievements.js?v=59"></script>
-  <script defer src="js/quiz.js?v=59"></script>
-  <script defer src="js/shop.js?v=59"></script>
-  <script defer src="js/qr.js?v=59"></script>
-  <script defer src="js/license.js?v=59"></script>
-  <script defer src="js/settings.js?v=59"></script>
-  <script defer src="js/stamps.js?v=59"></script>
-  <script defer src="js/social.js?v=59"></script>
-  <script defer src="js/tutorial.js?v=59"></script>
-  <script defer src="js/admin.js?v=59"></script>
-  <script defer src="js/app.js?v=59"></script>
+  <script defer src="js/data.js?v=60"></script>
+  <script defer src="js/quiz-extra.js?v=60"></script>
+  <script defer src="js/content.js?v=60"></script>
+  <script defer src="js/store.js?v=60"></script>
+  <script defer src="js/ui.js?v=60"></script>
+  <script defer src="js/cloud-config.js?v=60"></script>
+  <script defer src="js/cloud.js?v=60"></script>
+  <script defer src="js/achievements.js?v=60"></script>
+  <script defer src="js/quiz.js?v=60"></script>
+  <script defer src="js/shop.js?v=60"></script>
+  <script defer src="js/qr.js?v=60"></script>
+  <script defer src="js/license.js?v=60"></script>
+  <script defer src="js/settings.js?v=60"></script>
+  <script defer src="js/stamps.js?v=60"></script>
+  <script defer src="js/social.js?v=60"></script>
+  <script defer src="js/tutorial.js?v=60"></script>
+  <script defer src="js/admin.js?v=60"></script>
+  <script defer src="js/app.js?v=60"></script>
 </body>
 </html>
