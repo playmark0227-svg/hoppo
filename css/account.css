@@ -45,6 +45,10 @@
 .auth-status.error { color: #ac3030; }
 .auth-text-button { background: none; border: 0; color: #245e7a; padding: 8px 0; font: inherit; font-size: .85rem; text-decoration: underline; cursor: pointer; }
 .btn-line { background: #06c755; color: white; margin-top: 16px; }
+.auth-card a.btn-line { color: white; text-decoration: none; }
+.auth-card a.btn-line:focus-visible { outline: 3px solid #275f81; outline-offset: 3px; }
+.auth-card a.btn-line:not([href]) { opacity: .5; cursor: not-allowed; }
+#authLineBtn.auth-text-button { display: block; width: 100%; min-height: 44px; text-align: center; }
 .auth-line-link { width: 100%; padding: 12px 0 18px; border-bottom: 1px solid #d2dbe0; }
 .auth-line-link p { margin: 0 0 8px; color: #245b51; font-size: .84rem; }
 .auth-line-link .auth-consent { margin: 8px 0; }
