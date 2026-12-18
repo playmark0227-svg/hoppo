@@ -101,9 +101,17 @@ async function main() {
       await capture('footer');
       await contact.click();
       await at('#contact').waitFor();
-      assert.equal(await at('#contact a').getAttribute('href'), 'https://vifight.com/#contact');
+      assert.equal(await at('#contact a').first().getAttribute('href'), 'https://vifight.com/#contact');
+      assert.equal(await at('#contact a').last().getAttribute('href'), 'https://vifight.com/privacy.html');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await capture('contact');
+      await page.evaluate(() => scrollTo(0, 0));
+      await capture('policy');
+      assert.equal(await at('nav a').count(), 5);
+      for (const link of await at('nav a').all()) {
+        const target = await link.getAttribute('href');
+        assert.ok(await at(target).isVisible());
+      }
       await page.goBack();
       await at('.footer-credits .quiz-preview').click();
       await at('h1').filter({ hasText: '北方四島クイズ' }).waitFor();

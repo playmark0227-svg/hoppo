@@ -76,7 +76,7 @@
     const epoch = generation;
     root().replaceChildren(el('p', '管理データを読み込んでいます…', 'admin-gate'));
     try {
-      if (!tools) tools = await import('./vendor/admin-tools.js?v=65');
+      if (!tools) tools = await import('./vendor/admin-tools.js?v=66');
       const result = await call({ action: 'load' });
       if (epoch !== generation || !authorized) return;
       data = result; dirty = false;

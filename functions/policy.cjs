@@ -1,5 +1,5 @@
 const crypto = require('node:crypto');
-const VERSION = '2026-10-14';
+const VERSION = '2026-12-18';
 const ISLANDS = ['etorofu', 'kunashiri', 'shikotan', 'habomai'];
 const FRAMES = ['coral', 'ocean', 'gold', 'cherry', 'mint', 'plum'];
 const PATTERNS = ['wave', 'dots', 'shine', 'plain'];
