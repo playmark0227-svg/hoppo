@@ -27,11 +27,48 @@ test('search discovery uses only public, canonical HTTPS pages', () => {
   const origin = 'https://' + read('CNAME').trim();
   assert.ok(read('robots.txt').split('\n').includes('Sitemap: ' + origin + '/sitemap.xml'));
   const urls = Array.from(read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g), match => match[1]);
-  assert.deepEqual(urls, [origin + '/', origin + '/legal.html']);
+  assert.deepEqual(urls, [origin + '/', origin + '/quiz.html', origin + '/legal.html']);
   for (const url of urls) {
     const html = read(new URL(url).pathname.slice(1) || 'index.html');
     assert.ok(html.includes('<link rel="canonical" href="' + url + '">'), url);
     assert.doesNotMatch(html, /<meta[^>]*noindex/i);
+  }
+});
+
+test('shared URLs and large cards point to the public page, never a session', () => {
+  const origin = 'https://' + read('CNAME').trim() + '/';
+  for (const file of ['index.html', 'quiz.html']) {
+    const html = read(file);
+    const url = file === 'index.html' ? origin : origin + file;
+    assert.ok(html.includes('<meta property="og:url" content="' + url + '">'));
+    assert.match(html, /name="twitter:card" content="summary_large_image"/);
+    const card = html.match(/property="og:image" content="([^"]+)"/)[1];
+    assert.ok(card.startsWith(origin) && card.endsWith(shell.ASSET_Q));
+    assert.ok(html.includes('name="twitter:image" content="' + card + '"'));
+    const png = fs.readFileSync(path.join(root, new URL(card).pathname));
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+    const links = Array.from(html.matchAll(/class="share-(?:line|x)" href="([^"]+)"/g),
+      m => new URL(m[1].replaceAll('&amp;', '&')));
+    assert.equal(links.length, 2);
+    assert.equal(links[0].searchParams.get('text').split('\n').pop(), url);
+    assert.equal(links[1].searchParams.get('url'), url);
+  }
+});
+
+test('standalone quiz matches the cited questions without loading the app', () => {
+  const html = read('quiz.html');
+  assert.doesNotMatch(html, /<script|<form/i);
+  assert.match(read('index.html'), /href="quiz\.html"/);
+  const catalog = JSON.parse(read('functions/catalog.json'));
+  const questions = catalog.quizzes.find(q => q.id === 'basics').questions;
+  const sections = html.match(/<section>[\s\S]*?<\/section>/g);
+  assert.equal(sections.length, 3);
+  for (const section of sections) {
+    const found = questions.find(q => section.includes(q.q));
+    assert.ok(found);
+    for (const choice of found.choices) assert.ok(section.includes('>' + choice + '</label>'));
+    assert.ok(section.includes('<strong>' + found.choices[found.answer] + '</strong>' + found.explain));
+    assert.ok(section.includes(catalog.sources[found.source].url));
   }
 });
 

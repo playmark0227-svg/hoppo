@@ -3292,6 +3292,27 @@ html[data-qr-paused] .nav-btn.nav-btn-center {
   text-underline-offset: 3px;
   padding: 12px 0;
 }
+.footer-credits .quiz-preview {
+  display: inline-block;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.footer-credits .app-share { gap: 8px; margin: 2px 0 20px; }
+.app-share a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.875rem;
+  color: white;
+  text-decoration: none;
+}
+.app-share .share-line { background: #057642; }
+.app-share .share-x { background: #161c23; }
+.app-share a:hover { text-decoration: underline; }
 
 .profile-card {
   background: #fff;

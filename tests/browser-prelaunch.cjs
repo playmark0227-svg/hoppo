@@ -57,6 +57,13 @@ async function main() {
         }
         if (screen === 'license') {
           assert.equal(await at('#licensePoints').textContent(), await at('#statTotal').textContent());
+          await page.evaluate(() => {
+            Object.defineProperty(navigator, 'share', { value: async data => { window.shareData = data; } });
+          });
+          await at('#licenseShareBtn').click();
+          const share = await page.evaluate(() => window.shareData);
+          assert.equal(share.url, 'https://hoppo-status.vifight.com/');
+          assert.doesNotMatch(share.text, /ゲスト|手持ち|http|@/);
           await at('#licenseFlipBtn').click();
           assert.ok(await at('.license-card-back').evaluate(card =>
             card.querySelector('.license-back-foot').offsetTop + card.querySelector('.license-back-foot').offsetHeight <= card.clientHeight + 1
@@ -97,6 +104,21 @@ async function main() {
       assert.equal(await at('#contact a').getAttribute('href'), 'https://vifight.com/#contact');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await capture('contact');
+      await page.goBack();
+      await at('.footer-credits .quiz-preview').click();
+      await at('h1').filter({ hasText: '北方四島クイズ' }).waitFor();
+      await capture('sample');
+      for (const section of await at('section').all()) {
+        await section.locator('label').first().click();
+        assert.ok(await section.locator('input').first().isChecked());
+        await section.locator('summary').click();
+        assert.ok(await section.locator('strong').isVisible());
+      }
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      await at('aside a').scrollIntoViewIfNeeded();
+      await capture('sample-share');
+      await at('aside a').click();
+      await at('[data-page="quiz"]').waitFor();
       assert.deepEqual(errors, []);
       await context.close();
     }
@@ -107,8 +129,12 @@ async function main() {
     assert.ok(await help.isVisible());
     assert.equal(await help.innerText(), 'アプリの利用にはJavaScriptを有効にしてください。');
     assert.ok(await fallback.locator('#loaderStatus').isHidden());
-    await fallback.locator('.loader-about a').click();
+    assert.ok(await fallback.locator('.loader-about a[href="quiz.html"]').isVisible());
+    await fallback.locator('.loader-about a[href="legal.html#contact"]').click();
     await fallback.locator('#contact').waitFor();
+    await fallback.goto('http://127.0.0.1:8776/quiz.html');
+    await fallback.locator('summary').first().click();
+    assert.ok(await fallback.locator('details strong').first().isVisible());
     await fallback.close();
     console.log('Prelaunch browser: 4 viewports, onboarding, 8 routes and availability passed');
   } finally {
