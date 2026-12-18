@@ -35,6 +35,25 @@ test('search discovery uses only public, canonical HTTPS pages', () => {
   }
 });
 
+test('search icons stay on the same crawlable URL across releases', () => {
+  const icon = 'assets/images/icon-192.png';
+  for (const file of ['index.html', 'quiz.html', 'legal.html']) {
+    const head = read(file).split('</head>')[0];
+    const links = head.match(/<link rel="(?:icon|apple-touch-icon)"[^>]*>/g) || [];
+    assert.ok(links.some(link => link.includes('rel="icon"') && link.includes('type="image/png"')), file);
+    for (const link of links) {
+      assert.ok(link.includes('href="' + icon + '"') && link.includes('sizes="192x192"'), file);
+    }
+  }
+  assert.ok(shell.SHELL_ASSETS.includes('./' + icon));
+  const fallback = fs.readFileSync(path.join(root, 'favicon.ico'));
+  assert.equal(fallback.readUInt32LE(0), 65536, 'ICO header');
+  assert.deepEqual([fallback.readUInt16LE(4), fallback[6], fallback[7]], [1, 192, 192]);
+  const png = fs.readFileSync(path.join(root, icon));
+  assert.equal(fallback.readUInt32LE(14), png.length);
+  assert.ok(fallback.subarray(fallback.readUInt32LE(18)).equals(png), 'ICO must contain the same PNG');
+});
+
 test('shared URLs and large cards point to the public page, never a session', () => {
   const origin = 'https://' + read('CNAME').trim() + '/';
   for (const file of ['index.html', 'quiz.html']) {
