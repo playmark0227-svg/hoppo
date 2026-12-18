@@ -23,6 +23,18 @@ test('the app shell, lazy imports and install icons use one release version', ()
   }
 });
 
+test('search discovery uses only public, canonical HTTPS pages', () => {
+  const origin = 'https://' + read('CNAME').trim();
+  assert.ok(read('robots.txt').split('\n').includes('Sitemap: ' + origin + '/sitemap.xml'));
+  const urls = Array.from(read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g), match => match[1]);
+  assert.deepEqual(urls, [origin + '/', origin + '/legal.html']);
+  for (const url of urls) {
+    const html = read(new URL(url).pathname.slice(1) || 'index.html');
+    assert.ok(html.includes('<link rel="canonical" href="' + url + '">'), url);
+    assert.doesNotMatch(html, /<meta[^>]*noindex/i);
+  }
+});
+
 test('all precached files and PWA icons exist with the declared dimensions', () => {
   for (const url of shell.SHELL_ASSETS) {
     const filename = url === './' ? 'index.html' : url.split('?')[0];

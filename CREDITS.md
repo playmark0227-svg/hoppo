@@ -1,12 +1,6 @@
-# 画像クレジット / Image Credits
+# 北方領土ステータスのクレジット
 
-本アプリ「北方領土ステータス」は、啓発・学習を目的とした非商用のデモ実装です。
-画像は主に [Wikimedia Commons](https://commons.wikimedia.org/) で公開されている、
-クリエイティブ・コモンズ・ライセンスまたはパブリックドメインの素材を使用しています。
-
-すべての素材は、各ライセンスの帰属表示要件に従って掲載しています。
-
----
+北方領土について学ぶためのアプリです。運営：ViFight。
 
 ## Character / キャラクター
 
@@ -22,85 +16,28 @@
 
 ---
 
-## Maps / 地図
+## 写真と地図
 
-### `assets/images/hoppou/four-islands-map.png`
-- **Title:** Kuril Islands - Japanese claim
-- **Source:** Wikimedia Commons
-- **License:** Public Domain
-- **Usage:** ライセンスカードの背景ウォーターマーク、啓発用の参照画像として
+各作品名から Wikimedia Commons の原典へ移動できます。配信用に縮小・圧縮し、北方四島の地図は JPEG 形式に変換しています。
+表示枠に合わせて画像の一部を切り取って表示する場合があります。加工後の画像にも原典と同じライセンスを適用します。
 
-### `assets/images/hoppou/habomai-map.png`
-- **Title:** Map of Habomai Islands
-- **Source:** Wikimedia Commons (based on DEMIS Mapserver data)
-- **License:** Public Domain
+| 作品・出典 | ファイル（assets/images/hoppou/） | 作者・提供元 | ライセンス |
+|---|---|---|---|
+| [択捉島の火山](https://commons.wikimedia.org/wiki/File:Iturup_Baransky_volcano.jpg) | `iturup-volcano.jpg` | Vera.vvo | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| [択捉島の海岸](https://commons.wikimedia.org/wiki/File:Iturup_ocean_coast.jpg) | `iturup-coast.jpg` | Vera.vvo | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| [知床から見た国後島](https://commons.wikimedia.org/wiki/File:View_of_Kunashir_from_Shiretoko_20140811.jpg) | `kunashir-view.jpg` | Suicasmo | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| [色丹島](https://commons.wikimedia.org/wiki/File:%D0%9E%D1%81%D1%82%D1%80%D0%BE%D0%B2_%D0%A8%D0%B8%D0%BA%D0%BE%D1%82%D0%B0%D0%BD.jpg) | `shikotan.jpg` | Витольд Муратов | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| [納沙布岬の記念碑](https://commons.wikimedia.org/wiki/File:The_easternmost_point_of_Japan_with_the_Hinomaru_flag_20190903.jpg) | `easternmost-point.jpg` | Ryo FUKAsawa | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| [納沙布岬](https://commons.wikimedia.org/wiki/File:CapeNosappu.jpg) | `cape-nosappu.jpg` | Douglas P. Perkins | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| [北方四島の地図](https://commons.wikimedia.org/wiki/File:Kuril-Islands-Northern-Territories-of-Japan-Map.png) | `four-islands-map.jpg` | DEMIS World Map Server | Public Domain |
+| [歯舞群島の地図](https://commons.wikimedia.org/wiki/File:Habomai_islands-demis.png) | `habomai-map.png` | DEMIS World Map Server | Public Domain |
+| [知床半島の流氷](https://commons.wikimedia.org/wiki/File:Hokkaido-Drift_ice,_Shiretoko_Peninsula-xl.jpg) | `drift-ice.jpg` | kkawamura | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [花咲ガニ](https://commons.wikimedia.org/wiki/File:Paralithodes_brevipes.jpg) | `hanasaki-crab.jpg` | A. C. Tatarinov | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| [クリオネ](https://commons.wikimedia.org/wiki/File:Clione_limacina.jpg) | `clione.jpg` | Jeff Hannigan (NOAA) | Public Domain |
 
----
+## フォント
 
-## Islands / 四島の写真
-
-### `assets/images/hoppou/iturup-volcano.jpg` (択捉島・火山)
-- **Source:** Wikimedia Commons
-- **License:** CC BY-SA 4.0
-- **Usage:** 「北方領土総理」ランクイメージ、ホーム画面 "四つの島" カード
-
-### `assets/images/hoppou/iturup-coast.jpg` (択捉島・海岸)
-- **Source:** Wikimedia Commons
-- **License:** CC BY-SA 4.0
-
-### `assets/images/hoppou/kunashir.jpg` / `kunashir-view.jpg` (国後島)
-- **Source:** Wikimedia Commons
-- **License:** CC BY-SA 3.0 / 4.0
-- **Usage:** ホーム画面ヒーロー背景、ゴールドランクイメージ、"四つの島" カード
-
-### `assets/images/hoppou/shikotan.jpg` (色丹島)
-- **Source:** Wikimedia Commons
-- **License:** CC BY-SA 3.0
-- **Usage:** 「島民見習い」ランクイメージ、"四つの島" カード
-
-### `assets/images/hoppou/cape-nosappu.jpg` (納沙布岬)
-- **Source:** Wikimedia Commons
-- **License:** CC BY 3.0
-- **Usage:** 歴史クイズのサムネイル、"四つの島"（歯舞群島）カード
-
-### `assets/images/hoppou/easternmost-point.jpg` (日本最東端)
-- **Source:** Wikimedia Commons
-- **License:** CC BY 2.0
-
----
-
-## Nature / 自然
-
-### `assets/images/hoppou/tufted-puffin.jpg` (エトピリカ)
-- **Photographer:** Gregory Smith (via Flickr → Wikimedia Commons)
-- **License:** CC BY-SA 2.0
-- **Usage:** 参考素材（根室市の市の鳥・エトピリカ。配色パレットのモチーフ）
-
-### `assets/images/hoppou/clione.jpg` (クリオネ)
-- **Source:** NOAA (via Wikimedia Commons)
-- **License:** Public Domain
-- **Usage:** 「流氷の守り手（クリオネライセンス）」ランクイメージ
-
-### `assets/images/hoppou/hanasaki-crab.jpg` (花咲ガニ)
-- **Source:** Wikimedia Commons
-- **License:** CC BY-SA 3.0
-- **Usage:** 「花咲ガニ大使（ハナサキライセンス）」ランクイメージ
-
-### `assets/images/hoppou/drift-ice.jpg` (流氷)
-- **Source:** Wikimedia Commons
-- **License:** CC BY 4.0
-- **Usage:** しぜん・文化クイズのサムネイル
-
----
-
-## Fonts / フォント
-
-[Google Fonts](https://fonts.google.com/) より、SIL Open Font License で配布されている以下を使用：
-
-- **Zen Maru Gothic** — 本文・見出し
-- **M PLUS Rounded 1c** — 補助見出し
-- **Kosugi Maru** — 補助体裁
-- **Yuji Syuku** — ライセンスカードの署名欄
+[Google Fonts](https://fonts.google.com/)：Zen Maru Gothic、Yuji Syuku（SIL Open Font License）。
 
 ## 同梱ライブラリ
 
@@ -113,14 +50,4 @@
 
 ---
 
-## ライセンス・免責事項
-
-- 本アプリは学習・啓発を目的とした非商用のデモです。
-- 画像の再掲載にあたっては、各ライセンスが求める帰属表示と改変情報を本ファイルに集約しています。
-- 最適化のため、すべての画像は最大1200px、JPEG quality 80 で再圧縮しています（これは CC BY-SA 等で認められた「改変」に該当します）。
-- 原画像・詳細な著作者情報は、Wikimedia Commons の該当ファイルページを参照してください。
-- 誤ったクレジット・ライセンス違反等があれば、GitHub の Issue または直接のご連絡でお知らせください。速やかに修正・削除に対応します。
-
----
-
-_Last updated: 2026-04_
+掲載についてのご連絡は [ViFightのお問い合わせ](https://vifight.com/#contact) へお願いします。

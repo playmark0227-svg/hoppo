@@ -154,6 +154,7 @@ code { font-family: 'SFMono-Regular', ui-monospace, 'Kosugi Maru', monospace; }
   z-index: 2;
 }
 .loader-title {
+  margin: 0;
   font-weight: 900;
   font-size: 1.05rem;
   letter-spacing: 0;
@@ -181,6 +182,10 @@ code { font-family: 'SFMono-Regular', ui-monospace, 'Kosugi Maru', monospace; }
   cursor: pointer;
 }
 .loader-retry[hidden] { display: none; }
+.loader-about { display: none; font-size: 0.875rem; line-height: 1.75; }
+.loader-about a { color: #205e74; text-underline-offset: 3px; }
+.loader-scene:has(.loader-retry:not([hidden])) .loader-about { display: block; }
+.loader-scene:has(.loader-retry:not([hidden])) .loader-dots span { animation: none; }
 @media (max-height: 600px) {
   .loader { padding-block: 16px; }
   .loader-scene { gap: 12px; }
@@ -3267,20 +3272,25 @@ html[data-qr-paused] .nav-btn.nav-btn-center {
 
 /* Footer credits */
 .footer-credits {
+  grid-column: 1 / -1;
   margin-top: 20px;
   padding: 14px 8px 4px;
   text-align: center;
-  font-size: 0.7rem;
-  color: var(--c-ink-faint);
+  font-size: 0.8rem;
+  color: var(--c-ink-soft);
   font-weight: 500;
   line-height: 1.5;
 }
-.footer-credits code {
-  background: rgba(43, 36, 53, 0.06);
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-size: 0.68rem;
-  color: var(--c-ink-soft);
+.footer-credits nav {
+  display: flex;
+  justify-content: center;
+  gap: 0 16px;
+  flex-wrap: wrap;
+}
+.footer-credits a {
+  color: #205e74;
+  text-underline-offset: 3px;
+  padding: 12px 0;
 }
 
 .profile-card {

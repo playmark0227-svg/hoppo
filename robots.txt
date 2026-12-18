@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /docs/
+Disallow: /functions/
+Disallow: /scripts/
+Disallow: /tests/
+
+Sitemap: https://hoppo-status.vifight.com/sitemap.xml

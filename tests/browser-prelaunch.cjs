@@ -88,9 +88,26 @@ async function main() {
       await page.keyboard.press('Escape');
       await at('#tutorialOverlay').waitFor({ state: 'hidden' });
       assert.ok(await page.evaluate(() => !document.body.classList.contains('no-scroll') && Store.getFlag('tutorialSeen')));
+      await page.evaluate(() => { location.hash = 'home'; });
+      const contact = at('.footer-credits a[href="legal.html#contact"]');
+      await contact.scrollIntoViewIfNeeded();
+      await capture('footer');
+      await contact.click();
+      await at('#contact').waitFor();
+      assert.equal(await at('#contact a').getAttribute('href'), 'https://vifight.com/#contact');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      await capture('contact');
       assert.deepEqual(errors, []);
       await context.close();
     }
+    const fallback = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 568 } });
+    await fallback.goto('http://127.0.0.1:8776/');
+    assert.ok(await fallback.getByRole('heading', { name: '北方領土ステータス' }).isVisible());
+    assert.ok(await fallback.getByText('アプリの利用にはJavaScriptを有効にしてください。').isVisible());
+    assert.ok(await fallback.locator('#loaderStatus').isHidden());
+    await fallback.locator('.loader-about a').click();
+    await fallback.locator('#contact').waitFor();
+    await fallback.close();
     console.log('Prelaunch browser: 4 viewports, onboarding, 8 routes and availability passed');
   } finally {
     await browser.close();
