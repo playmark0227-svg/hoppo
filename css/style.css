@@ -1712,6 +1712,8 @@ html:not([data-qr-paused]) .qr-pause,
 html[data-qr-paused] .qr-available,
 html:not([data-shop-paused]) .shop-pause,
 html[data-shop-paused] .shop-available,
+html:not([data-stamps-paused]) .stamps-pause,
+html[data-stamps-paused] .stamps-available,
 html[data-qr-paused] .nav-btn-center .nav-icon,
 html[data-qr-paused] .nav-btn-center-ring { display: none !important; }
 
@@ -3457,6 +3459,7 @@ html[data-qr-paused] .nav-btn.nav-btn-center {
   to { transform: rotate(360deg); }
 }
 .nav-btn-center.active {
+  color: #fff;
   background:
     radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.55), transparent 55%),
     linear-gradient(160deg, var(--c-coral-deep), #a83a1d);
@@ -5547,6 +5550,53 @@ html[data-island-theme="habomai"] .nav-btn-center {
 .stamp-cell.locked .stamp-cell-name { color: var(--c-ink-faint); letter-spacing: 0.2em; }
 .stamp-cell.earned {
   background: linear-gradient(180deg, #fff, var(--c-coral-tint));
+}
+.stamp-welcome {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) 18px;
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  padding: 18px;
+  text-align: left;
+  background: #fff;
+  border: 1px solid #b9d8cc;
+  border-radius: 8px;
+  color: var(--c-ink);
+}
+.stamp-welcome-seal {
+  width: 90px;
+  aspect-ratio: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  border: 2px dashed #287b65;
+  border-radius: 50%;
+  background: #eff8f3;
+  color: #21634f;
+  font-size: 0.52rem;
+  font-weight: 800;
+}
+.stamp-welcome-seal img { width: 58px; height: 58px; object-fit: contain; }
+.stamp-welcome-content { display: grid; gap: 6px; min-width: 0; }
+.stamp-welcome-content strong { font-size: 1.05rem; line-height: 1.45; overflow-wrap: anywhere; }
+.stamp-welcome-label { color: var(--c-ink-soft); font-size: 0.72rem; }
+.stamp-welcome-earned { display: flex; align-items: center; gap: 4px; font-weight: 800; color: #21634f; font-size: 0.78rem; }
+.stamp-photo.stamp-welcome-photo { background-size: contain; background-repeat: no-repeat; background-color: #eff8f3; }
+.stamp-earned-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.stamp-collection-note { margin: 0 0 12px; color: var(--c-ink-soft); font-size: 0.82rem; }
+.stamp-cell.locked.is-preparing .stamp-cell-name { letter-spacing: 0; color: var(--c-ink-soft); }
+.stamp-cell.is-preparing .stamp-cell-sub { color: var(--c-ink-soft); }
+@media (max-width: 360px) {
+  .stamp-welcome { grid-template-columns: 72px minmax(0, 1fr) 14px; gap: 10px; padding: 14px; }
+  .stamp-welcome-seal { width: 72px; }
+  .stamp-welcome-seal img { width: 44px; height: 44px; }
+}
+@media (max-width: 420px) {
+  .qr-frame { aspect-ratio: 5 / 4; }
+  .qr-placeholder-card { padding: 12px 9px; gap: 7px; }
+  .qr-placeholder-char { height: 70px; }
+  .qr-placeholder-bubble { padding: 6px 8px; font-size: 0.69rem; }
 }
 
 /* デモコード */

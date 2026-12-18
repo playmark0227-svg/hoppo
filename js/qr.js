@@ -8,6 +8,7 @@
   let scanning = false;
   let rafId = null;
   let jsQRReady = null;
+  let scanRequest = 0;
 
   function loadJsQR() {
     if (jsQRReady) return jsQRReady;
@@ -15,7 +16,7 @@
       if (window.jsQR) { resolve(window.jsQR); return; }
       const s = document.createElement('script');
       // Pinned in package-lock.json and served from the app's own origin.
-      s.src = 'js/vendor/jsqr.js?v=61';
+      s.src = 'js/vendor/jsqr.js?v=62';
       s.crossOrigin = 'anonymous';
       s.referrerPolicy = 'no-referrer';
       s.onload = () => resolve(window.jsQR);
@@ -32,32 +33,41 @@
     const placeholder = document.getElementById('qrPlaceholder');
     const startBtn = document.getElementById('qrStartBtn');
     const stopBtn = document.getElementById('qrStopBtn');
+    if (startBtn.disabled) return;
+    const request = ++scanRequest;
     startBtn.disabled = true;
 
     try {
       await loadJsQR();
     } catch (e) {
+      if (request !== scanRequest) return;
       startBtn.disabled = false;
       UI.toast('スキャナの読み込みに失敗。手入力をお使いください', 'bad', 3000);
       return;
     }
+    if (request !== scanRequest) return;
 
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
+      const camera = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' },
         audio: false
       });
+      if (request !== scanRequest) {
+        camera.getTracks().forEach(track => track.stop());
+        return;
+      }
+      stream = camera;
+      video.srcObject = stream;
+      video.setAttribute('playsinline', 'true');
+      await video.play();
     } catch (e) {
+      if (request !== scanRequest) return;
       console.warn(e);
       UI.toast('カメラが使えませんでした', 'bad', 3000);
-      stream = null;
-      startBtn.disabled = false;
+      stopScan();
       return;
     }
-
-    video.srcObject = stream;
-    video.setAttribute('playsinline', 'true');
-    await video.play();
+    if (request !== scanRequest) return;
     placeholder.hidden = true;
     startBtn.hidden = true;
     startBtn.disabled = false;
@@ -88,7 +98,7 @@
     if (!vw || !vh) return;
     const scale = Math.min(1, SCAN_MAX_W / vw);
     const w = Math.round(vw * scale), h = Math.round(vh * scale);
-    if (canvas.width !== w) { canvas.width = w; canvas.height = h; }
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
 
     const ctx = canvas.getContext('2d');
     ctx.drawImage(video, 0, 0, w, h);
@@ -100,14 +110,17 @@
   }
 
   function stopScan() {
+    scanRequest++;
     scanning = false;
     if (rafId) cancelAnimationFrame(rafId);
     if (stream) {
       stream.getTracks().forEach(t => t.stop());
       stream = null;
     }
+    document.getElementById('qrVideo').srcObject = null;
     document.getElementById('qrPlaceholder').hidden = false;
     document.getElementById('qrStartBtn').hidden = false;
+    document.getElementById('qrStartBtn').disabled = false;
     document.getElementById('qrStopBtn').hidden = true;
   }
 
@@ -132,6 +145,7 @@
     // ----- スタンプラリーコード -----
     const stampId = (window.STAMP_CODES || {})[normalized];
     if (stampId) {
+      if (window.Stamps?.paused) { UI.toast('ご当地スタンプは準備中です。'); return; }
       redeemStamp(stampId);
       return;
     }
@@ -157,9 +171,9 @@
   function bind() {
     if (paused) return;
     document.querySelector('[aria-describedby="navQrStatus"]')?.removeAttribute('aria-describedby');
-    document.querySelector('[aria-describedby="navStampStatus"]')?.removeAttribute('aria-describedby');
     if (window.Cloud?.enabled) {
       document.getElementById('qrShowDemo')?.setAttribute('hidden', '');
+      document.querySelector('.qr-hint').hidden = true;
       document.querySelectorAll('[data-copy]').forEach(button => button.hidden = true);
     }
     document.getElementById('qrStartBtn').addEventListener('click', startScan);
@@ -219,7 +233,7 @@
 
     // Stop camera when leaving QR page
     UI.on('page', (page) => {
-      if (page !== 'qr' && scanning) stopScan();
+      if (page !== 'qr' && (scanning || stream || document.getElementById('qrStartBtn').disabled)) stopScan();
     });
   }
 
