@@ -8,6 +8,7 @@ for (const args of [
   ['tests/browser-admin.cjs'],
   ['tests/loader-layout.cjs'],
   ['tests/browser-cloud.cjs'],
+  ['tests/browser-line.cjs'],
   ['tests/browser-auth-recovery.cjs']
 ]) {
   const result = spawnSync(process.execPath, args, { stdio: 'inherit', env: process.env });

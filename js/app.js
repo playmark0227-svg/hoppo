@@ -142,12 +142,19 @@
     showLoader('アカウントデータを読み込めませんでした。通信を確認して再試行してください。');
     document.getElementById('loaderRetry').hidden = false;
   }
-  window.App = { showLoader, finishLoading, loadingError };
+  const routes = ['home', 'quiz', 'qr', 'shop', 'license', 'settings', 'stamps', 'social', 'admin'];
+  function entryPage() {
+    const hash = location.hash.slice(1);
+    if (routes.includes(hash)) return hash;
+    const page = new URLSearchParams(location.search).get('page');
+    if (page === 'ranking') return 'social';
+    if (page === 'mypage') return 'settings';
+    return routes.includes(page) ? page : 'home';
+  }
+  window.App = { showLoader, finishLoading, loadingError, entryPage };
 
   function handleInitialRoute() {
-    const hash = (location.hash || '#home').replace('#', '');
-    const valid = ['home', 'quiz', 'qr', 'shop', 'license', 'settings', 'stamps', 'social', 'admin'];
-    UI.go(valid.includes(hash) ? hash : 'home');
+    UI.go(entryPage());
   }
 
   function showFileNotice() {
@@ -160,7 +167,6 @@
     message.textContent = '端末内のファイルを直接開いています。ログインと学習記録の読み込みには、公開サイトを開いてください。';
     const link = document.createElement('a');
     const route = (location.hash || '#home').slice(1);
-    const routes = ['home', 'quiz', 'qr', 'shop', 'license', 'settings', 'stamps', 'social', 'admin'];
     link.href = `https://hoppo-status.vifight.com/#${routes.includes(route) ? route : 'home'}`;
     link.textContent = '公開サイトを開く';
     const domain = document.createElement('p'); domain.className = 'file-entry-domain';
@@ -204,7 +210,6 @@
     if (window.Settings) Settings.init();
     if (window.Stamps) Stamps.init();
     if (window.Social) Social.init();
-    if (window.Tutorial) Tutorial.init();
     if (window.Admin) Admin.init();
     const cloudBoot = window.Cloud ? Cloud.init() : Promise.resolve('preview');
 
@@ -225,25 +230,20 @@
     // Evaluate achievements on boot (in case data reached a threshold via other means)
     if (window.Achievements) window.Achievements.evaluateAll();
 
-    handleInitialRoute();
     document.getElementById('loaderRetry').addEventListener('click', () => location.reload());
-    let startupFinished = false;
-    const timeout = setTimeout(() => {
-      if (!startupFinished) { startupFinished = true; loadingError(); }
-    }, 20000);
+    const timeout = setTimeout(loadingError, 20000);
     Promise.resolve(cloudBoot).then(outcome => {
-      if (startupFinished) return;
-      startupFinished = true; clearTimeout(timeout);
+      clearTimeout(timeout);
+      // LIFF owns both the query and the fragment until its redirects and init finish.
+      handleInitialRoute();
+      window.addEventListener('hashchange', handleInitialRoute);
+      window.Tutorial?.init(outcome !== 'action' && !window.Cloud?.account);
       finishLoading(outcome);
     }, error => {
-      if (startupFinished) return;
-      startupFinished = true; clearTimeout(timeout);
-      console.error('Account startup failed:', error);
+      clearTimeout(timeout);
+      console.error('Account startup failed:', error?.code || 'startup');
       loadingError();
     });
-
-    // hash-based back/forward
-    window.addEventListener('hashchange', handleInitialRoute);
 
     registerServiceWorker();
   }

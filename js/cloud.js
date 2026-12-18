@@ -6,6 +6,7 @@
   const listeners = new Set();
   let sdk, auth, db, functions, currentUser = null, account = null;
   let identityVerified = false, emailSession = false;
+  let firstLineAccount = false, lineNotice = null;
   let unsubscribers = [], generation = 0, initialHydration = false;
   let people = [], following = [], blocked = [], threads = [], busy = false, friendProfiles = [], reads = {}, authMode = 'login';
   let profileDirty = false, profileSaving = false, profileRevision = 0;
@@ -50,6 +51,8 @@
     if (error?.message === 'line-link-needs-email-account') return 'LINE連携には、メール確認済みのメールアカウントでログインしてください。';
     if (error?.message === 'line-openid-scope') return 'LINEの認証情報を取得できません。もう一度お試しください。';
     if (error?.message === 'line-sdk') return 'LINEログインを読み込めません。通信状態を確認してください。';
+    if (error?.message === 'line-cancelled') return '認証が中断されました。もう一度試すか、メールでログインしてください。';
+    if (error?.message === 'line-consent') return 'LINE連携の確認が必要です。アカウント管理からもう一度連携してください。';
     return errors[error?.code] || '処理を完了できませんでした。設定または通信状態を確認してください。';
   }
   function status(text, bad = false) {
@@ -212,10 +215,13 @@
     await user.getIdToken(true);
     const existing = await sdk.getDocFromServer(sdk.doc(db, 'users', user.uid));
     if (epoch !== generation || currentUser !== user) return;
+    firstLineAccount = !existing.exists() && !user.email;
     if (existing.data()?.termsVersion !== '2026-10-14' && !document.getElementById('authTerms').checked) {
+      renderAccount();
       status('利用条件・データの扱いを確認し、同意して「利用を開始」を押してください。'); return 'action';
     }
-    await call('ensureAccount', { termsVersion: '2026-10-14', name: document.getElementById('authNickname').value });
+    const name = firstLineAccount ? (document.getElementById('authLineName').value.trim() || '四島サポーター') : document.getElementById('authNickname').value;
+    await call('ensureAccount', { termsVersion: '2026-10-14', name });
     if (epoch !== generation || currentUser !== user) return;
     // The daily bonus changes points; subscribe after it so the first server snapshot is current.
     await call('claimDaily');
@@ -262,11 +268,16 @@
     const previousUid = currentUser?.uid;
     clear(); currentUser = user;
     if (!user || (previousUid && previousUid !== user.uid)) { Store.clearRemote({ clearPersonal: true }); Settings.syncFields(); }
-    identityVerified = false; emailSession = false;
+    identityVerified = false; emailSession = false; firstLineAccount = false;
+    document.getElementById('authLineLinkConsent').checked = false;
+    if (!user) {
+      document.getElementById('authTerms').checked = false;
+      document.getElementById('authLineName').value = '';
+    }
     profileDirty = false; profileSaving = false; profileRevision = 0;
     profileStatus('プロフィールの変更は保存ボタンでクラウドに反映されます。');
     notify();
-    if (!user) { finishBoot(null, 'signedOut'); window.App?.finishLoading(); return; }
+    if (!user) { completeSession('signedOut'); return; }
     try {
       const token = await user.getIdTokenResult();
       if (epoch !== generation || currentUser !== user) return;
@@ -276,24 +287,39 @@
     } catch (error) { if (epoch === generation) { hydrationFailed = true; failure(error); finishBoot(error); window.App?.loadingError(); } return; }
     if (!identityVerified) {
       status('確認メールのリンクを開いた後、「メール確認を反映」を押してください。');
-      finishBoot(null, 'action'); window.App?.finishLoading('action'); return;
+      completeSession('action'); return;
     }
     try {
       const outcome = await connectAccount(epoch);
       if (epoch !== generation) return;
-      finishBoot(null, outcome);
-      window.App?.finishLoading(outcome);
+      completeSession(outcome);
     } catch (error) {
       if (epoch !== generation) return;
       hydrationFailed = true;
       failure(error); finishBoot(error); window.App?.loadingError();
     }
   }
+  function completeSession(outcome) {
+    if (lineNotice) {
+      if (lineNotice.error) failure(lineNotice.error, lineNotice.prefix);
+      else status(lineNotice.message);
+      if (lineNotice.error && !currentUser) {
+        document.getElementById('authLineRetryReason').textContent = errorMessage(lineNotice.error);
+        document.getElementById('authLineRetry').hidden = false;
+        renderAccount();
+      }
+      lineNotice = null;
+      outcome = 'action';
+    }
+    if (!bootSettled) finishBoot(null, outcome);
+    else window.App?.finishLoading(outcome);
+  }
   function renderAccount() {
     document.getElementById('authLaunchNotice').textContent = `${config.enabled ? '現在は試験公開中です。' : '現在は公開準備中です。'}利用条件・データ保持期間・問い合わせ窓口は正式公開前に確定します。`;
     const signed = !!currentUser;
     const verified = signed && identityVerified;
     const registering = authMode === 'register';
+    document.getElementById('authTitle').textContent = firstLineAccount && !account ? 'LINEでの初回登録' : account ? 'アカウント管理' : 'ログイン・新規登録';
     if (signed) document.getElementById('authExistingNotice').hidden = true;
     document.getElementById('authFields').hidden = signed;
     document.getElementById('authModeTabs').hidden = signed;
@@ -306,11 +332,16 @@
     document.getElementById('authRegisterBtn').hidden = !registering;
     document.getElementById('authResetBtn').hidden = registering;
     document.getElementById('authConsent').hidden = signed ? !!account : !registering;
+    document.getElementById('authLineFirst').hidden = !firstLineAccount || !!account;
+    document.getElementById('authLineNameField').hidden = !firstLineAccount || !!account;
+    if (signed || registering) document.getElementById('authLineRetry').hidden = true;
+    document.getElementById('authLineRetryBtn').disabled = busy || !sdk;
+    document.getElementById('authUseEmailBtn').disabled = busy;
     document.getElementById('authSessionActions').hidden = !signed;
     document.getElementById('authVerifyBtn').hidden = !signed || verified;
     document.getElementById('authResendBtn').hidden = !signed || verified;
     document.getElementById('authActivateBtn').hidden = !verified || !!account;
-    document.getElementById('authLineBtn').hidden = !config.liffId || signed;
+    document.getElementById('authLineBtn').hidden = !config.liffId || signed || !document.getElementById('authLineRetry').hidden;
     const lineLinkArea = document.getElementById('authLineLinkArea');
     const canLinkLine = !!config.liffId && !!account && emailSession;
     lineLinkArea.hidden = !canLinkLine;
@@ -318,7 +349,7 @@
     document.getElementById('authLineLinkConsentLabel').hidden = !!account?.lineHash;
     document.getElementById('authLineLinkBtn').hidden = !!account?.lineHash;
     document.getElementById('authIdentity').textContent = signed ? (currentUser.email || 'LINEアカウント') : 'メールアドレスでログイン';
-    document.getElementById('accountSummary').textContent = account ? 'ログイン中・クラウド接続済み' : signed ? 'メール確認・利用同意が必要です' : config.enabled ? '未ログイン' : 'ログインは準備中（Firebase未接続）';
+    document.getElementById('accountSummary').textContent = account ? 'ログイン中・クラウド接続済み' : verified ? '利用条件への同意が必要です' : signed ? 'メール確認・利用同意が必要です' : config.enabled ? '未ログイン' : 'ログインは準備中（Firebase未接続）';
     document.getElementById('accountManageBtn').textContent = signed ? 'アカウント管理' : 'ログイン・新規登録';
     document.getElementById('cloudProfileControls').hidden = !account;
     document.getElementById('cloudTermsLinks').hidden = !config.enabled;
@@ -410,7 +441,10 @@
       renderAccount();
     }
   }
-  function open() { UI.openModal('authModal'); document.getElementById('authEmail').focus(); }
+  function open() {
+    UI.openModal('authModal');
+    document.getElementById(currentUser || !document.getElementById('authLineRetry').hidden ? 'authTitle' : 'authEmail').focus();
+  }
   async function init() {
     document.getElementById('authEmail').addEventListener('input', () => {
       clearFieldError('authEmail'); document.getElementById('authExistingNotice').hidden = true;
@@ -435,6 +469,7 @@
     document.querySelectorAll('[data-auth-open]').forEach(button => button.addEventListener('click', open));
     document.getElementById('authForm').addEventListener('submit', event => {
       event.preventDefault(); return action(async () => {
+        if (currentUser) return;
         const registering = authMode === 'register';
         if (!validateEmail() || !validatePassword(registering)) return;
         if (registering && !document.getElementById('authTerms').checked) return status('利用条件への同意が必要です。', true);
@@ -458,7 +493,16 @@
       if (currentUser && !currentUser.emailVerified) await sendVerification(currentUser);
     }));
     document.getElementById('authVerifyBtn').addEventListener('click', () => action(async () => { await sdk.reload(currentUser); await session(auth.currentUser); }));
-    document.getElementById('authActivateBtn').addEventListener('click', () => action(() => connectAccount(generation)));
+    document.getElementById('authActivateBtn').addEventListener('click', () => action(async () => {
+      if (!document.getElementById('authTerms').checked) return status('利用条件への同意が必要です。', true);
+      await session(auth.currentUser);
+      if (account && !hydrationFailed) UI.closeModal('authModal');
+    }));
+    document.getElementById('authUseEmailBtn').addEventListener('click', () => action(async () => {
+      await sdk.signOut(auth);
+      status('メールでログイン後、アカウント管理からLINEを連携してください。');
+      document.getElementById('authEmail').focus();
+    }));
     document.getElementById('authLogoutBtn').addEventListener('click', () => action(async () => { await sdk.signOut(auth); status('ログアウトしました。'); }));
     document.getElementById('authDeleteBtn').addEventListener('click', () => action(async () => {
       if (!confirm('アカウントとクラウドの学習記録・DMを削除しますか？元には戻せません。続行には直近5分以内のログインが必要です。')) return;
@@ -469,7 +513,9 @@
       document.getElementById(id).addEventListener('change', markProfileDirty);
     });
     document.getElementById('settingsBirthday').addEventListener('change', clearBirthdayError);
-    document.getElementById('authLineBtn').addEventListener('click', () => action(lineLogin));
+    for (const id of ['authLineBtn', 'authLineRetryBtn']) {
+      document.getElementById(id).addEventListener('click', () => action(() => lineLogin('login')));
+    }
     document.getElementById('authLineLinkBtn').addEventListener('click', () => action(async () => {
       if (!document.getElementById('authLineLinkConsent').checked) {
         status('LINE連携の内容を確認し、同意してください。', true); return;
@@ -483,7 +529,7 @@
       status('FirebaseまたはApp Checkの設定が未完了です。', true); throw new Error('クラウド設定が未完了です。');
     }
     try {
-      sdk = await import('./vendor/firebase.js?v=62');
+      sdk = await import('./vendor/firebase.js?v=63');
       const app = sdk.initializeApp(config.firebase);
       auth = sdk.getAuth(app); db = sdk.getFirestore(app); functions = sdk.getFunctions(app, config.region || 'asia-northeast1');
       auth.languageCode = 'ja';
@@ -506,10 +552,6 @@
           }
         }, () => { /* retain the last confirmed public catalog; never replace account data */ });
       }
-      sdk.onAuthStateChanged(auth, session, error => {
-        hydrationFailed = true;
-        failure(error); finishBoot(error); window.App?.loadingError();
-      });
       renderAccount(); status('ログイン、または新規登録を選んでください。');
     } catch (error) {
       sdk = null;
@@ -518,56 +560,122 @@
       throw error;
     }
   }
+  const lineIntentKey = 'hoppo-line-intent';
+  const lineRedirectKey = 'hoppo-line-redirect';
   let liffPromise;
-  async function lineLogin(requestedIntent = 'login') {
+  function initLiff() {
+    if (!liffPromise) liffPromise = import('./vendor/liff.js?v=63').then(async ({ default: liff }) => {
+      await liff.init({ liffId: config.liffId });
+      return liff;
+    }).catch(() => {
+      liffPromise = null;
+      throw new Error('line-sdk');
+    });
+    return liffPromise;
+  }
+  async function checkLinkSession(user) {
+    const token = user ? await user.getIdTokenResult() : null;
+    if (!user?.email || !user.emailVerified || token?.signInProvider !== 'password') {
+      throw new Error('line-link-needs-email-account');
+    }
+    const age = Date.now() - Date.parse(token.authTime);
+    if (!Number.isFinite(age) || age > 300000 || age < -60000) throw new Error('line-requires-recent-login');
+    return token.authTime;
+  }
+  const linkedMessage = 'LINEアカウントを連携しました。今後はどちらからも同じ学習記録を利用できます。';
+  async function lineLogin(intent, callback = false, pending = null) {
     if (!config.liffId) return;
     await ready;
-    if (typeof auth?.authStateReady === 'function') await auth.authStateReady();
-    const intent = sessionStorage.getItem('hoppo-line-intent') ||
-      (new URLSearchParams(location.search).get('hoppoLineIntent') === 'link' ? 'link' : requestedIntent);
-    if (intent === 'link') {
-      const user = auth.currentUser;
-      const token = user ? await user.getIdTokenResult() : null;
-      if (!user?.email || !user.emailVerified || token?.signInProvider !== 'password') {
-        throw new Error('line-link-needs-email-account');
-      }
-      const age = Date.now() - Date.parse(token.authTime);
-      if (!Number.isFinite(age) || age > 300000 || age < -60000) {
-        throw new Error('line-requires-recent-login');
-      }
-    }
-    if (!liffPromise) liffPromise = import('./vendor/liff.js?v=62').then(module => module.default).catch(() => {
-      liffPromise = null; throw new Error('line-sdk');
-    });
-    const liff = await liffPromise;
-    await liff.init({ liffId: config.liffId });
+    const user = auth.currentUser;
+    const linking = intent === 'link';
+    const authTime = linking ? await checkLinkSession(user) : null;
+    if (linking && callback && pending?.authTime !== authTime) throw new Error('line-consent');
+    const liff = await initLiff();
+    if (!linking && auth.currentUser) return;
     if (!liff.isLoggedIn()) {
-      sessionStorage.setItem('hoppo-line-intent', intent);
+      // Never start another OAuth round on cancellation or inside a LIFF browser.
+      if (callback || liff.isInClient()) throw new Error('line-cancelled');
       const redirect = new URL(location.origin + location.pathname);
-      if (intent === 'link') redirect.searchParams.set('hoppoLineIntent', 'link');
-      liff.login({ redirectUri: redirect.href }); return;
+      const nonce = crypto.randomUUID();
+      redirect.searchParams.set('hoppoLineIntent', intent);
+      redirect.searchParams.set('hoppoReturn', nonce);
+      redirect.searchParams.set('page', window.App.entryPage());
+      sessionStorage.setItem(lineIntentKey, JSON.stringify({ intent, nonce, authTime, expires: Date.now() + 300000 }));
+      liff.login({ redirectUri: redirect.href });
+      return 'redirect';
     }
     const idToken = liff.getIDToken();
     if (!idToken) throw new Error('line-openid-scope');
-    if (intent === 'link') {
+    if (linking) {
+      if (user !== auth.currentUser) throw new Error('line-consent');
       await call('linkLineAccount', { idToken, consent: true });
-      status('LINEアカウントを連携しました。今後はどちらからも同じ学習記録を利用できます。');
+      status(linkedMessage);
     } else {
+      document.getElementById('authTerms').checked = false;
       const result = await call('exchangeLineToken', { idToken });
-      await sdk.signInWithCustomToken(auth, result.token);
+      if (!auth.currentUser) await sdk.signInWithCustomToken(auth, result.token);
     }
-    sessionStorage.removeItem('hoppo-line-intent');
-    if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+  }
+  async function startLine() {
+    const query = new URLSearchParams(location.search);
+    const callback = query.has('liffClientId') || query.has('liffOAuth2Error') || query.has('hoppoLineIntent');
+    const primary = query.has('liff.state');
+    const inLine = /\bLine\/\d+/i.test(navigator.userAgent);
+    const fragment = /[#&](?:access_token|context_token|feature_token|id_token)=/.test(location.hash);
+    // LIFF drops liff.state on its second navigation, including in external browsers.
+    let secondary = false;
+    try {
+      secondary = Number(sessionStorage.getItem(lineRedirectKey)) > Date.now();
+      sessionStorage.removeItem(lineRedirectKey);
+      if (primary) sessionStorage.setItem(lineRedirectKey, String(Date.now() + 60000));
+    } catch { /* In-client launches can still be identified without session storage. */ }
+    if (!inLine && !primary && !fragment && !callback && !secondary && !query.has('liff.referrer')) return;
+
+    window.App.showLoader('LINEのログイン状態を確認しています…');
+    await auth.authStateReady();
+    const linking = query.get('hoppoLineIntent') === 'link';
+    try {
+      let pending;
+      if (callback) {
+        try { pending = JSON.parse(sessionStorage.getItem(lineIntentKey)); } catch { /* invalid or expired */ }
+        sessionStorage.removeItem(lineIntentKey);
+        // A URL alone is never consent to attach an identity to an email account.
+        if (linking && (!pending?.nonce || pending.intent !== 'link' || pending.nonce !== query.get('hoppoReturn')
+          || !(pending.expires > Date.now()) || !query.has('code'))) throw new Error('line-consent');
+        if (query.has('error') || query.has('liffOAuth2Error')) throw new Error('line-cancelled');
+      }
+      // The SDK can perform a second full-page redirect here. Do not write the hash first.
+      if (primary || fragment || callback || secondary || !auth.currentUser || /\bLIFF\b/i.test(navigator.userAgent)) await initLiff();
+      if (auth.currentUser && !linking) return;
+      const result = await lineLogin(linking ? 'link' : 'login', callback, pending);
+      if (result === 'redirect') return result;
+      if (linking) lineNotice = { message: linkedMessage };
+    } catch (error) {
+      if (!auth.currentUser || linking) lineNotice = {
+        error, prefix: linking ? 'LINEを連携できませんでした。' : 'LINEでの自動ログインに失敗しました。'
+      };
+    } finally {
+      if (primary) {
+        try { sessionStorage.removeItem(lineRedirectKey); } catch { /* optional */ }
+      }
+      if (callback || primary || fragment) history.replaceState(null, '', location.pathname + '#' + window.App.entryPage());
+    }
   }
   let resolveReady;
   const ready = new Promise(resolve => { resolveReady = resolve; });
   window.Cloud = {
     init() {
       if (config.enabled) Store.clearRemote();
-      return init().then(() => {
+      return init().then(async () => {
         resolveReady();
-        if (sdk && config.liffId && (sessionStorage.getItem('hoppo-line-intent') || new URLSearchParams(location.search).has('liff.state') || new URLSearchParams(location.search).has('hoppoLineIntent'))) action(lineLogin);
-        return config.enabled ? boot : 'preview';
+        if (!config.enabled) return 'preview';
+        // Subscribe only after signInWithCustomToken so an initial null session cannot release the loader.
+        if (config.liffId && await startLine() === 'redirect') return boot;
+        sdk.onAuthStateChanged(auth, session, error => {
+          hydrationFailed = true;
+          failure(error); finishBoot(error); window.App?.loadingError();
+        });
+        return boot;
       }, error => { resolveReady(); throw error; });
     },
     open, call, errorMessage, markProfileDirty,

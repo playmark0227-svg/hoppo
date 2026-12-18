@@ -36,25 +36,25 @@
   <meta property="og:title" content="北方領土ステータス">
   <meta property="og:description" content="クイズ・スタンプラリー・ランキングで、北方領土について楽しく学べるPWAアプリ。">
   <meta property="og:url" content="https://hoppo-status.vifight.com/">
-  <meta property="og:image" content="https://hoppo-status.vifight.com/assets/images/icon-512.png?v=62">
+  <meta property="og:image" content="https://hoppo-status.vifight.com/assets/images/icon-512.png?v=63">
   <meta property="og:locale" content="ja_JP">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="北方領土ステータス">
   <meta name="twitter:description" content="クイズ・スタンプラリー・ランキングで、北方領土について楽しく学べるPWAアプリ。">
-  <meta name="twitter:image" content="https://hoppo-status.vifight.com/assets/images/icon-512.png?v=62">
+  <meta name="twitter:image" content="https://hoppo-status.vifight.com/assets/images/icon-512.png?v=63">
   <link rel="canonical" href="https://hoppo-status.vifight.com/">
 
-  <link rel="manifest" href="manifest.webmanifest?v=62">
-  <link rel="apple-touch-icon" href="assets/images/icon-192.png?v=62">
-  <link rel="icon" href="assets/images/icon-192.png?v=62">
+  <link rel="manifest" href="manifest.webmanifest?v=63">
+  <link rel="apple-touch-icon" href="assets/images/icon-192.png?v=63">
+  <link rel="icon" href="assets/images/icon-192.png?v=63">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Yuji+Syuku&display=swap" rel="stylesheet" crossorigin="anonymous">
 
-  <link rel="stylesheet" href="css/style.css?v=62">
-  <link rel="stylesheet" href="css/account.css?v=62">
-  <link rel="stylesheet" href="css/admin.css?v=62">
+  <link rel="stylesheet" href="css/style.css?v=63">
+  <link rel="stylesheet" href="css/account.css?v=63">
+  <link rel="stylesheet" href="css/admin.css?v=63">
 </head>
 <body>
 
@@ -1474,19 +1474,30 @@
       <section class="modal-card auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
         <button type="button" class="modal-close" data-close aria-label="閉じる">×</button>
         <div class="page-head-kicker">ACCOUNT</div>
-        <h2 id="authTitle">ログイン・新規登録</h2>
+        <h2 id="authTitle" tabindex="-1">ログイン・新規登録</h2>
         <p id="authIdentity">メールアドレスでログイン</p>
         <p id="authLaunchNotice" class="auth-help">現在は公開準備中です。利用条件・データ保持期間・問い合わせ窓口は正式公開前に確定します。</p>
+        <div id="authLineRetry" class="auth-guidance" role="alert" hidden>
+          <strong>LINEでのログインが完了していません</strong>
+          <p id="authLineRetryReason"></p>
+          <button type="button" class="btn btn-line btn-full" id="authLineRetryBtn">LINEで再試行</button>
+        </div>
         <div id="authModeTabs" class="auth-mode-tabs" role="tablist" aria-label="アカウント操作">
           <button type="button" id="authLoginTab" role="tab" aria-selected="true" aria-controls="authFields">ログイン</button>
           <button type="button" id="authRegisterTab" role="tab" aria-selected="false" aria-controls="authFields" tabindex="-1">新規登録</button>
         </div>
         <p id="authStorageNotice" class="auth-storage-notice" hidden></p>
+        <div id="authLineFirst" class="auth-guidance" hidden>
+          <strong>メールで登録済みの方へ</strong>
+          <p>今のポイントを引き継ぐには、メールでログインしてLINEを連携してください。「利用を開始」を押すと、別の学習記録が作られます。</p>
+          <button type="button" class="auth-text-button" id="authUseEmailBtn">登録済みのメールでログイン</button>
+        </div>
         <div id="authExistingNotice" class="auth-guidance" role="status" hidden>
           <strong>このメールアドレスは登録済みです</strong>
           <p>新規登録し直す必要はありません。登録時のパスワードでログインしてください。今回入力したパスワードで、既存のパスワードが変更されることはありません。</p>
         </div>
         <form id="authForm" novalidate>
+          <label id="authLineNameField" class="field" hidden><span>新しいニックネーム（任意）</span><input id="authLineName" class="input" type="text" maxlength="12" autocomplete="nickname" placeholder="四島サポーター"></label>
           <div id="authFields" role="tabpanel" aria-labelledby="authLoginTab">
             <label class="field"><span>メールアドレス</span><input id="authEmail" class="input" type="email" autocomplete="username" required maxlength="254" aria-describedby="authEmailError"></label>
             <p id="authEmailError" class="auth-field-error" hidden></p>
@@ -1556,23 +1567,23 @@
     <canvas id="confetti" class="confetti"></canvas>
   </div>
 
-  <script defer src="js/data.js?v=62"></script>
-  <script defer src="js/quiz-extra.js?v=62"></script>
-  <script defer src="js/content.js?v=62"></script>
-  <script defer src="js/store.js?v=62"></script>
-  <script defer src="js/ui.js?v=62"></script>
-  <script defer src="js/cloud-config.js?v=62"></script>
-  <script defer src="js/cloud.js?v=62"></script>
-  <script defer src="js/achievements.js?v=62"></script>
-  <script defer src="js/quiz.js?v=62"></script>
-  <script defer src="js/shop.js?v=62"></script>
-  <script defer src="js/qr.js?v=62"></script>
-  <script defer src="js/license.js?v=62"></script>
-  <script defer src="js/settings.js?v=62"></script>
-  <script defer src="js/stamps.js?v=62"></script>
-  <script defer src="js/social.js?v=62"></script>
-  <script defer src="js/tutorial.js?v=62"></script>
-  <script defer src="js/admin.js?v=62"></script>
-  <script defer src="js/app.js?v=62"></script>
+  <script defer src="js/data.js?v=63"></script>
+  <script defer src="js/quiz-extra.js?v=63"></script>
+  <script defer src="js/content.js?v=63"></script>
+  <script defer src="js/store.js?v=63"></script>
+  <script defer src="js/ui.js?v=63"></script>
+  <script defer src="js/cloud-config.js?v=63"></script>
+  <script defer src="js/cloud.js?v=63"></script>
+  <script defer src="js/achievements.js?v=63"></script>
+  <script defer src="js/quiz.js?v=63"></script>
+  <script defer src="js/shop.js?v=63"></script>
+  <script defer src="js/qr.js?v=63"></script>
+  <script defer src="js/license.js?v=63"></script>
+  <script defer src="js/settings.js?v=63"></script>
+  <script defer src="js/stamps.js?v=63"></script>
+  <script defer src="js/social.js?v=63"></script>
+  <script defer src="js/tutorial.js?v=63"></script>
+  <script defer src="js/admin.js?v=63"></script>
+  <script defer src="js/app.js?v=63"></script>
 </body>
 </html>
