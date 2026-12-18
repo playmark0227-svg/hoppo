@@ -103,7 +103,9 @@ async function main() {
     const fallback = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 568 } });
     await fallback.goto('http://127.0.0.1:8776/');
     assert.ok(await fallback.getByRole('heading', { name: '北方領土ステータス' }).isVisible());
-    assert.ok(await fallback.getByText('アプリの利用にはJavaScriptを有効にしてください。').isVisible());
+    const help = fallback.locator('#loader noscript p');
+    assert.ok(await help.isVisible());
+    assert.equal(await help.innerText(), 'アプリの利用にはJavaScriptを有効にしてください。');
     assert.ok(await fallback.locator('#loaderStatus').isHidden());
     await fallback.locator('.loader-about a').click();
     await fallback.locator('#contact').waitFor();
