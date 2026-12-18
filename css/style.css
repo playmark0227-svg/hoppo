@@ -1710,6 +1710,8 @@ code { font-family: 'SFMono-Regular', ui-monospace, 'Kosugi Maru', monospace; }
 .qr-scanner { display: flex; flex-direction: column; gap: 14px; align-items: center; }
 html:not([data-qr-paused]) .qr-pause,
 html[data-qr-paused] .qr-available,
+html:not([data-shop-paused]) .shop-pause,
+html[data-shop-paused] .shop-available,
 html[data-qr-paused] .nav-btn-center .nav-icon,
 html[data-qr-paused] .nav-btn-center-ring { display: none !important; }
 

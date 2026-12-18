@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja" data-qr-paused>
+<html lang="ja" data-qr-paused data-shop-paused>
 <head>
   <meta charset="UTF-8">
 
@@ -36,25 +36,25 @@
   <meta property="og:title" content="北方領土ステータス">
   <meta property="og:description" content="クイズ・スタンプラリー・ランキングで、北方領土について楽しく学べるPWAアプリ。">
   <meta property="og:url" content="https://hoppo-status.vifight.com/">
-  <meta property="og:image" content="https://hoppo-status.vifight.com/assets/images/icon-512.png?v=60">
+  <meta property="og:image" content="https://hoppo-status.vifight.com/assets/images/icon-512.png?v=61">
   <meta property="og:locale" content="ja_JP">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="北方領土ステータス">
   <meta name="twitter:description" content="クイズ・スタンプラリー・ランキングで、北方領土について楽しく学べるPWAアプリ。">
-  <meta name="twitter:image" content="https://hoppo-status.vifight.com/assets/images/icon-512.png?v=60">
+  <meta name="twitter:image" content="https://hoppo-status.vifight.com/assets/images/icon-512.png?v=61">
   <link rel="canonical" href="https://hoppo-status.vifight.com/">
 
-  <link rel="manifest" href="manifest.webmanifest?v=60">
-  <link rel="apple-touch-icon" href="assets/images/icon-192.png?v=60">
-  <link rel="icon" href="assets/images/icon-192.png?v=60">
+  <link rel="manifest" href="manifest.webmanifest?v=61">
+  <link rel="apple-touch-icon" href="assets/images/icon-192.png?v=61">
+  <link rel="icon" href="assets/images/icon-192.png?v=61">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Yuji+Syuku&display=swap" rel="stylesheet" crossorigin="anonymous">
 
-  <link rel="stylesheet" href="css/style.css?v=60">
-  <link rel="stylesheet" href="css/account.css?v=60">
-  <link rel="stylesheet" href="css/admin.css?v=60">
+  <link rel="stylesheet" href="css/style.css?v=61">
+  <link rel="stylesheet" href="css/account.css?v=61">
+  <link rel="stylesheet" href="css/admin.css?v=61">
 </head>
 <body>
 
@@ -165,6 +165,7 @@
         <button type="button" class="ds-nav-link" data-goto="shop">
           <span class="ds-nav-icon"><svg class="icon"><use href="#i-gift"/></svg></span>
           <span class="ds-nav-label">ショップ</span>
+          <small class="shop-pause qr-nav-status">準備中</small>
         </button>
         <button type="button" class="ds-nav-link" data-goto="license">
           <span class="ds-nav-icon"><svg class="icon"><use href="#i-license"/></svg></span>
@@ -380,7 +381,8 @@
             <div class="quick-tile-inner">
               <div class="quick-icon-wrap"><svg class="icon icon-lg"><use href="#i-gift"/></svg></div>
               <div class="quick-label">ショップ</div>
-              <div class="quick-sub">ポイントで交換</div>
+              <div class="quick-sub shop-available">ポイントで交換</div>
+              <div class="quick-sub shop-pause">準備中</div>
             </div>
           </button>
           <button class="quick-tile quick-license" data-goto="license">
@@ -475,6 +477,9 @@
           </div>
           <ul class="news-list qr-pause">
             <li><span class="news-dot"></span>QR読み取りとスタンプラリーは準備中です。</li>
+          </ul>
+          <ul class="news-list shop-pause">
+            <li><span class="news-dot"></span>ショップは準備中です。</li>
           </ul>
           <ul class="news-list" id="publishedNewsList">
             <li><span class="news-dot"></span>毎日ログインで <b>+5pt</b>（最大15ptまでアップ）</li>
@@ -640,19 +645,25 @@
       <!-- SHOP -->
       <section class="page page-shop" data-page="shop" hidden>
         <div class="page-head">
-          <div class="page-head-kicker">ポイントで交換</div>
+          <div class="page-head-kicker shop-available">ポイントで交換</div>
           <h2>ショップ</h2>
-          <p class="page-desc">貯めたポイントで、可愛いアイテムを獲得しよう</p>
+          <p class="page-desc shop-available">貯めたポイントで、可愛いアイテムを獲得しよう</p>
         </div>
 
-        <div class="shop-balance-card">
+        <div class="shop-pause qr-pause-panel">
+          <svg class="icon icon-lg" aria-hidden="true"><use href="#i-info"/></svg>
+          <h3>ショップは準備中です</h3>
+          <p>ポイント交換とふるさと納税のご案内は、準備が整い次第公開します。</p>
+        </div>
+
+        <div class="shop-balance-card shop-available">
           <div class="shop-balance-label">手持ちポイント</div>
           <div class="shop-balance-value"><strong id="shopBalance">0</strong><small>pt</small></div>
           <div class="shop-balance-hint">交換には手持ちポイントを使用。ライセンスのランクは累計獲得ポイントで判定します。</div>
         </div>
 
         <!-- Tabs: ポイント交換 / ふるさと納税 -->
-        <div class="shop-tabs" role="tablist" aria-label="ショップの種類">
+        <div class="shop-tabs shop-available" role="tablist" aria-label="ショップの種類">
           <button type="button" class="shop-tab active" id="shopTabPoints"
                   role="tab" aria-selected="true" aria-controls="shopPanelPoints"
                   data-shop-tab="points">
@@ -666,7 +677,7 @@
         </div>
 
         <!-- Panel: ポイント交換 -->
-        <div class="shop-panel shop-panel-points active" id="shopPanelPoints"
+        <div class="shop-panel shop-panel-points active shop-available" id="shopPanelPoints"
              role="tabpanel" aria-labelledby="shopTabPoints">
           <div id="shopGrid" class="shop-grid"></div>
 
@@ -677,7 +688,7 @@
         </div>
 
         <!-- Panel: ふるさと納税 -->
-        <div class="shop-panel shop-panel-furusato" id="shopPanelFurusato"
+        <div class="shop-panel shop-panel-furusato shop-available" id="shopPanelFurusato"
              role="tabpanel" aria-labelledby="shopTabFurusato" hidden>
           <div class="furusato-intro">
             <div class="furusato-intro-icon">🌊</div>
@@ -1325,7 +1336,7 @@
           <span class="nav-label">メッセージ</span>
           <span class="nav-pill" aria-hidden="true"></span>
         </button>
-        <button class="nav-btn" data-goto="shop" aria-label="ショップ">
+        <button class="nav-btn" data-goto="shop" aria-label="ショップ" aria-describedby="navShopStatus">
           <span class="nav-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 8.5h16v3H4z"></path>
@@ -1335,7 +1346,7 @@
               <path d="M12 8.5c2.5 0 4-1.1 4-2.7 0-1.1-.8-1.8-1.8-1.8-1.7 0-2.2 2.4-2.2 4.5z"></path>
             </svg>
           </span>
-          <span class="nav-label">ショップ</span>
+          <span class="nav-label">ショップ<small class="shop-pause stamp-nav-status" id="navShopStatus">準備中</small></span>
           <span class="nav-pill" aria-hidden="true"></span>
         </button>
         <button class="nav-btn" data-goto="license" aria-label="ライセンス">
@@ -1536,23 +1547,23 @@
     <canvas id="confetti" class="confetti"></canvas>
   </div>
 
-  <script defer src="js/data.js?v=60"></script>
-  <script defer src="js/quiz-extra.js?v=60"></script>
-  <script defer src="js/content.js?v=60"></script>
-  <script defer src="js/store.js?v=60"></script>
-  <script defer src="js/ui.js?v=60"></script>
-  <script defer src="js/cloud-config.js?v=60"></script>
-  <script defer src="js/cloud.js?v=60"></script>
-  <script defer src="js/achievements.js?v=60"></script>
-  <script defer src="js/quiz.js?v=60"></script>
-  <script defer src="js/shop.js?v=60"></script>
-  <script defer src="js/qr.js?v=60"></script>
-  <script defer src="js/license.js?v=60"></script>
-  <script defer src="js/settings.js?v=60"></script>
-  <script defer src="js/stamps.js?v=60"></script>
-  <script defer src="js/social.js?v=60"></script>
-  <script defer src="js/tutorial.js?v=60"></script>
-  <script defer src="js/admin.js?v=60"></script>
-  <script defer src="js/app.js?v=60"></script>
+  <script defer src="js/data.js?v=61"></script>
+  <script defer src="js/quiz-extra.js?v=61"></script>
+  <script defer src="js/content.js?v=61"></script>
+  <script defer src="js/store.js?v=61"></script>
+  <script defer src="js/ui.js?v=61"></script>
+  <script defer src="js/cloud-config.js?v=61"></script>
+  <script defer src="js/cloud.js?v=61"></script>
+  <script defer src="js/achievements.js?v=61"></script>
+  <script defer src="js/quiz.js?v=61"></script>
+  <script defer src="js/shop.js?v=61"></script>
+  <script defer src="js/qr.js?v=61"></script>
+  <script defer src="js/license.js?v=61"></script>
+  <script defer src="js/settings.js?v=61"></script>
+  <script defer src="js/stamps.js?v=61"></script>
+  <script defer src="js/social.js?v=61"></script>
+  <script defer src="js/tutorial.js?v=61"></script>
+  <script defer src="js/admin.js?v=61"></script>
+  <script defer src="js/app.js?v=61"></script>
 </body>
 </html>
