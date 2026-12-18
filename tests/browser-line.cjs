@@ -34,9 +34,9 @@ async function main() {
   const db = getFirestore(app);
   const browser = await chromium.launch({ ...(process.env.HOPPO_CHROMIUM_PATH ? { executablePath: process.env.HOPPO_CHROMIUM_PATH } : {}) });
   const errors = [];
-  async function open({ mode = 'liff', uid = 'demo-menu', width = 390, cancel = false } = {}) {
+  async function open({ mode = 'liff', uid = 'demo-menu', width = 390, cancel = false, userAgent } = {}) {
     const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height: 844 },
-      userAgent: 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148' + (mode === 'web' ? '' : ' Line/16.0.0') + (mode === 'liff' ? ' LIFF' : '') });
+      userAgent: userAgent || 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148' + (mode === 'web' ? '' : ' Line/16.0.0') + (mode === 'liff' ? ' LIFF' : '') });
     const counts = { exchanges: 0, login: 0, links: 0, sdk: 0, verifies: 0 };
     await context.grantPermissions(['local-network-access'], { origin });
     if (mode === 'liff') await context.addInitScript(() => { window._liff = { features: {} }; });
@@ -99,6 +99,17 @@ async function main() {
       });
     }
     return { page, counts, visit, close: () => context.close() };
+  }
+  async function openLogin(client) {
+    await client.visit('?source=test#home');
+    const { page } = client;
+    page.once('dialog', dialog => dialog.accept());
+    await page.locator('#tutSkipBtn').click();
+    await page.evaluate(() => UI.go('settings'));
+    await page.locator('#accountManageBtn').click();
+    await page.locator('#authLineBtn').waitFor();
+    await page.waitForTimeout(450);
+    assert.equal(client.counts.sdk, 0);
   }
   try {
     await db.doc('users/demo-menu').set({ profile: P.profile({ name: 'テスト' }), termsVersion: P.VERSION,
@@ -163,6 +174,43 @@ async function main() {
     assert.equal(await external.page.locator('[data-page="license"]').isVisible(), true);
     await external.close();
 
+    // Intercept the actual link navigation. The OS decision to launch LINE
+    // itself must be tested on a device, not inferred from Chromium.
+    const phone = await open({ mode: 'web' });
+    await openLogin(phone);
+    assert.equal(await phone.page.evaluate(() => document.activeElement.id), 'authTitle');
+    await phone.page.screenshot({ path: path.join(os.tmpdir(), 'hoppo-line-mobile-login.png') });
+    await phone.page.route('https://liff.line.me/**', route => route.fulfill({ contentType: 'text/plain', body: 'app link' }));
+    await phone.page.getByRole('link', { name: 'LINEでログイン', exact: true }).click();
+    await phone.page.waitForURL('https://liff.line.me/**');
+    assert.equal(phone.page.url(), 'https://liff.line.me/' + liffId + '?page=settings');
+    assert.equal(phone.counts.sdk, 0);
+    assert.equal(phone.counts.login, 0);
+    await phone.close();
+
+    const android = await open({ mode: 'web', userAgent: 'Mozilla/5.0 (Linux; Android 14) Chrome/123.0 Mobile Safari/537.36', width: 360 });
+    await openLogin(android);
+    assert.equal(await android.page.locator('#authLineAppBtn').getAttribute('href'), 'https://liff.line.me/' + liffId + '?page=settings');
+    await android.page.getByRole('button', { name: 'このブラウザでLINEログイン' }).click();
+    await android.page.waitForFunction(() => window.Cloud?.account && !document.querySelector('#loader'));
+    assert.equal(android.counts.login, 1);
+    assert.equal(android.counts.exchanges, 1);
+    assert.equal(new URL(android.page.url()).hash, '#settings');
+    assert.equal(await android.page.evaluate(() => Store.get().points), 123);
+    assert.equal(await android.page.locator('#authLineAppBtn').getAttribute('href'), null);
+    await android.close();
+
+    const desktop = await open({ mode: 'web', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/123.0 Safari/537.36', width: 1440 });
+    await openLogin(desktop);
+    assert.equal(await desktop.page.locator('#authLineAppBtn').isVisible(), false);
+    await desktop.page.screenshot({ path: path.join(os.tmpdir(), 'hoppo-line-desktop-login.png') });
+    await desktop.page.getByRole('button', { name: 'LINEでログイン', exact: true }).click();
+    await desktop.page.waitForFunction(() => window.Cloud?.account && !document.querySelector('#loader'));
+    assert.equal(desktop.counts.login, 1);
+    assert.equal(desktop.counts.exchanges, 1);
+    assert.equal(new URL(desktop.page.url()).hash, '#settings');
+    await desktop.close();
+
     const newUid = 'demo-new-' + Date.now();
     const first = await open({ uid: newUid, width: 320 });
     await first.visit('#' + fragment);
@@ -208,6 +256,7 @@ async function main() {
     const denied = await open({ mode: 'line', cancel: true });
     await denied.visit('#qr');
     await denied.page.locator('#authLineRetryBtn').waitFor();
+    assert.equal(await denied.page.locator('#authLineAppBtn').isVisible(), false);
     assert.equal(denied.counts.login, 1);
     assert.equal(denied.counts.exchanges, 0);
     assert.match(await denied.page.locator('#authStatus').textContent(), /自動ログインに失敗/);

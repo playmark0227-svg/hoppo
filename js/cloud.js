@@ -349,6 +349,31 @@
     if (!bootSettled) finishBoot(null, outcome);
     else window.App?.finishLoading(outcome);
   }
+  function renderLineLogin() {
+    const app = document.getElementById('authLineAppBtn');
+    const web = document.getElementById('authLineBtn');
+    const retry = document.getElementById('authLineRetryBtn');
+    const visible = !!config.liffId && !currentUser;
+    const disabled = busy || !sdk;
+    const nav = window.navigator;
+    const mobile = visible && (/Android|iPhone|iPad|iPod/i.test(nav.userAgent)
+      || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1));
+    const launch = mobile && !/\bLine\/\d+|\bLIFF\b/i.test(nav.userAgent);
+    // Leave the tap to the OS. Waiting for liff.init() first loses the direct app link.
+    app.hidden = !launch;
+    if (launch && !disabled) {
+      const page = window.App.entryPage();
+      const target = new URL('https://liff.line.me/' + encodeURIComponent(config.liffId));
+      target.searchParams.set('page', page === 'admin' ? 'settings' : page);
+      app.href = target.href;
+    } else app.removeAttribute('href');
+    app.setAttribute('aria-disabled', String(disabled));
+    web.hidden = !visible || !document.getElementById('authLineRetry').hidden;
+    web.className = launch ? 'auth-text-button' : 'btn btn-line btn-full';
+    web.textContent = launch ? 'このブラウザでLINEログイン' : 'LINEでログイン';
+    retry.textContent = launch ? 'このブラウザで再試行' : 'LINEで再試行';
+    web.disabled = retry.disabled = disabled;
+  }
   function renderAccount() {
     document.getElementById('authLaunchNotice').hidden = !renewingTerms;
     const signed = !!currentUser;
@@ -371,13 +396,12 @@
     document.getElementById('authLineFirst').hidden = !firstLineAccount || !!account;
     document.getElementById('authLineNameField').hidden = !firstLineAccount || !!account;
     if (signed || registering) document.getElementById('authLineRetry').hidden = true;
-    document.getElementById('authLineRetryBtn').disabled = busy || !sdk;
+    renderLineLogin();
     document.getElementById('authUseEmailBtn').disabled = busy;
     document.getElementById('authSessionActions').hidden = !signed;
     document.getElementById('authVerifyBtn').hidden = !signed || verified;
     document.getElementById('authResendBtn').hidden = !signed || verified;
     document.getElementById('authActivateBtn').hidden = !verified || !!account;
-    document.getElementById('authLineBtn').hidden = !config.liffId || signed || !document.getElementById('authLineRetry').hidden;
     const lineLinkArea = document.getElementById('authLineLinkArea');
     const canLinkLine = !!config.liffId && !!account && emailSession;
     lineLinkArea.hidden = !canLinkLine;
@@ -389,7 +413,7 @@
     document.getElementById('accountManageBtn').textContent = signed ? 'アカウント管理' : 'ログイン・新規登録';
     document.getElementById('cloudProfileControls').hidden = !account;
     document.getElementById('cloudTermsLinks').hidden = !config.enabled;
-    document.querySelectorAll('#authFields button, #authModeTabs button, #authLineBtn').forEach(node => { node.disabled = busy || !sdk; });
+    document.querySelectorAll('#authFields button, #authModeTabs button').forEach(node => { node.disabled = busy || !sdk; });
     document.querySelectorAll('#authSessionActions button').forEach(node => { node.disabled = busy; });
     const profile = account?.profile;
     const saveButton = document.getElementById('cloudSaveProfile');
@@ -478,8 +502,11 @@
     }
   }
   function open() {
+    // The user may have navigated to a different page since sign-out.
+    renderLineLogin();
     UI.openModal('authModal');
-    document.getElementById(currentUser || !document.getElementById('authLineRetry').hidden ? 'authTitle' : 'authEmail').focus();
+    const showLine = !document.getElementById('authLineBtn').hidden || !document.getElementById('authLineRetry').hidden;
+    document.getElementById(currentUser || showLine ? 'authTitle' : 'authEmail').focus();
   }
   async function init() {
     document.getElementById('authEmail').addEventListener('input', () => {
@@ -566,7 +593,7 @@
       status('FirebaseまたはApp Checkの設定が未完了です。', true); throw new Error('クラウド設定が未完了です。');
     }
     try {
-      sdk = await import('./vendor/firebase.js?v=66');
+      sdk = await import('./vendor/firebase.js?v=67');
       const app = sdk.initializeApp(config.firebase);
       auth = sdk.getAuth(app); db = sdk.getFirestore(app); functions = sdk.getFunctions(app, config.region || 'asia-northeast1');
       auth.languageCode = 'ja';
@@ -601,7 +628,7 @@
   const lineRedirectKey = 'hoppo-line-redirect';
   let liffPromise;
   function initLiff() {
-    if (!liffPromise) liffPromise = import('./vendor/liff.js?v=66').then(async ({ default: liff }) => {
+    if (!liffPromise) liffPromise = import('./vendor/liff.js?v=67').then(async ({ default: liff }) => {
       await liff.init({ liffId: config.liffId });
       return liff;
     }).catch(() => {
