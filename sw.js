@@ -5,8 +5,8 @@
    - Versioned caches; old caches purged on activate
    Bump CACHE_VERSION whenever shipping a new release.
    ============================================================ */
-const CACHE_VERSION = 'v68';
-const ASSET_Q = '?v=68'; // must match the ?v= query in index.html
+const CACHE_VERSION = 'v69';
+const ASSET_Q = '?v=69'; // must match the ?v= query in index.html
 const SHELL_CACHE = `hoppou-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `hoppou-runtime-${CACHE_VERSION}`;
 
@@ -25,7 +25,7 @@ const SHELL_ASSETS = [
   `./js/vendor/jsqr.js${ASSET_Q}`,
   `./js/vendor/liff.js${ASSET_Q}`,
   './legal.html',
-  './css/legal.css',
+  `./css/legal.css${ASSET_Q}`,
   './quiz.html',
   `./css/quiz-preview.css${ASSET_Q}`,
   `./js/data.js${ASSET_Q}`,

@@ -3,6 +3,8 @@
   // Missing configuration must not silently convert a production session into a local demo.
   const config = window.HOPPO_CLOUD_CONFIG || { enabled: true };
   const passwordMinLength = 6;
+  const termsVersion = '2026-12-18';
+  let renewingTerms = false;
   const listeners = new Set();
   let sdk, auth, db, functions, currentUser = null, account = null;
   let identityVerified = false, emailSession = false;
@@ -155,6 +157,7 @@
   function setAuthMode(mode) {
     if (busy || currentUser) return;
     authMode = mode;
+    document.getElementById('authTerms').checked = false;
     document.getElementById('authExistingNotice').hidden = true;
     clearPasswords(); clearFieldError('authEmail');
     ['login', 'register'].forEach(kind => {
@@ -234,13 +237,25 @@
     const existing = await sdk.getDocFromServer(sdk.doc(db, 'users', user.uid));
     if (epoch !== generation || currentUser !== user) return;
     firstLineAccount = !existing.exists() && !user.email;
-    if (existing.data()?.termsVersion !== '2026-10-14' && !document.getElementById('authTerms').checked) {
+    renewingTerms = existing.exists() && existing.data()?.termsVersion !== termsVersion;
+    if (existing.data()?.termsVersion !== termsVersion && !document.getElementById('authTerms').checked) {
       renderAccount();
-      status('利用条件・データの扱いを確認し、同意して「利用を開始」を押してください。'); return 'action';
+      status(renewingTerms ? '同意後、これまでの学習記録とポイントを読み込みます。' : '利用条件・データの扱いを確認し、同意して「利用を開始」を押してください。');
+      return 'action';
     }
     const name = firstLineAccount ? (document.getElementById('authLineName').value.trim() || '四島サポーター') : document.getElementById('authNickname').value;
-    await call('ensureAccount', { termsVersion: '2026-10-14', name });
+    try {
+      await call('ensureAccount', { termsVersion, name });
+    } catch (error) {
+      if (epoch !== generation || currentUser !== user) return;
+      if (error?.code !== 'functions/failed-precondition') throw error;
+      document.getElementById('authTerms').checked = false;
+      status('利用条件を更新中です。時間をおいてページを再読み込みしてください。', true);
+      return 'action';
+    }
     if (epoch !== generation || currentUser !== user) return;
+    renewingTerms = false;
+    document.getElementById('authTerms').checked = false;
     // The daily bonus changes points; subscribe after it so the first server snapshot is current.
     await call('claimDaily');
     if (epoch !== generation || currentUser !== user) return;
@@ -287,8 +302,9 @@
     clear(); currentUser = user;
     if (previousUid && previousUid !== user?.uid) clearAccountViews();
     else if (!user) { Store.clearRemote({ clearPersonal: true }); Settings.syncFields(); }
-    identityVerified = false; emailSession = false; firstLineAccount = false;
+    identityVerified = false; emailSession = false; firstLineAccount = false; renewingTerms = false;
     document.getElementById('authLineLinkConsent').checked = false;
+    if (previousUid && previousUid !== user?.uid) document.getElementById('authTerms').checked = false;
     if (!user) {
       document.getElementById('authTerms').checked = false;
       document.getElementById('authLineName').value = '';
@@ -359,11 +375,12 @@
     web.disabled = retry.disabled = disabled;
   }
   function renderAccount() {
-    document.getElementById('authLaunchNotice').textContent = `${config.enabled ? '現在は試験公開中です。' : '現在は公開準備中です。'}利用条件・データ保持期間・問い合わせ窓口は正式公開前に確定します。`;
+    document.getElementById('authLaunchNotice').hidden = !renewingTerms;
     const signed = !!currentUser;
     const verified = signed && identityVerified;
     const registering = authMode === 'register';
-    document.getElementById('authTitle').textContent = firstLineAccount && !account ? 'LINEでの初回登録' : account ? 'アカウント管理' : 'ログイン・新規登録';
+    document.getElementById('authTitle').textContent = renewingTerms ? '利用条件の更新' : firstLineAccount && !account ? 'LINEでの初回登録' : account ? 'アカウント管理' : 'ログイン・新規登録';
+    document.getElementById('authActivateBtn').textContent = renewingTerms ? '同意して続ける' : '利用を開始';
     if (signed) document.getElementById('authExistingNotice').hidden = true;
     document.getElementById('authFields').hidden = signed;
     document.getElementById('authModeTabs').hidden = signed;
@@ -519,6 +536,7 @@
         const registering = authMode === 'register';
         if (!validateEmail() || !validatePassword(registering)) return;
         if (registering && !document.getElementById('authTerms').checked) return status('利用条件への同意が必要です。', true);
+        if (!registering) document.getElementById('authTerms').checked = false;
         await ready;
         const email = document.getElementById('authEmail').value, password = document.getElementById('authPassword').value;
         status(registering ? 'アカウントを作成しています。' : 'ログインしています。');
@@ -575,7 +593,7 @@
       status('FirebaseまたはApp Checkの設定が未完了です。', true); throw new Error('クラウド設定が未完了です。');
     }
     try {
-      sdk = await import('./vendor/firebase.js?v=68');
+      sdk = await import('./vendor/firebase.js?v=69');
       const app = sdk.initializeApp(config.firebase);
       auth = sdk.getAuth(app); db = sdk.getFirestore(app); functions = sdk.getFunctions(app, config.region || 'asia-northeast1');
       auth.languageCode = 'ja';
@@ -610,7 +628,7 @@
   const lineRedirectKey = 'hoppo-line-redirect';
   let liffPromise;
   function initLiff() {
-    if (!liffPromise) liffPromise = import('./vendor/liff.js?v=68').then(async ({ default: liff }) => {
+    if (!liffPromise) liffPromise = import('./vendor/liff.js?v=69').then(async ({ default: liff }) => {
       await liff.init({ liffId: config.liffId });
       return liff;
     }).catch(() => {

@@ -6,6 +6,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+const { VERSION } = require('../functions/policy.cjs');
 const shell = vm.runInNewContext(read('sw.js') + '\n({CACHE_VERSION, ASSET_Q, SHELL_ASSETS})', {
   self: { addEventListener() {} }
 });
@@ -32,6 +33,23 @@ test('search discovery uses only public, canonical HTTPS pages', () => {
     const html = read(new URL(url).pathname.slice(1) || 'index.html');
     assert.ok(html.includes('<link rel="canonical" href="' + url + '">'), url);
     assert.doesNotMatch(html, /<meta[^>]*noindex/i);
+  }
+});
+
+test('registration, published terms and backend use the same consent version', () => {
+  const legal = read('legal.html');
+  assert.ok(legal.includes('<time datetime="' + VERSION + '">'));
+  assert.ok(read('js/cloud.js').includes("const termsVersion = '" + VERSION + "';"));
+  for (const file of ['index.html', 'legal.html', 'js/cloud.js']) {
+    assert.doesNotMatch(read(file), /試験公開中|正式公開前に確定|現在は公開準備中/);
+  }
+  for (const file of ['legal.html', 'quiz.html']) {
+    const css = read(file).match(/rel="stylesheet" href="([^"]+)"/)[1];
+    assert.ok(css.endsWith(shell.ASSET_Q));
+    assert.ok(shell.SHELL_ASSETS.includes('./' + css));
+  }
+  for (const id of ['terms', 'privacy', 'contact', 'retention', 'safety']) {
+    assert.ok(legal.includes('id="' + id + '"'));
   }
 });
 
