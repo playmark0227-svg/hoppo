@@ -112,22 +112,23 @@
   function shareLicense() {
     const s = Store.get();
     const rank = window.getRankByPoints(s.totalEarned);
-    const txt = `【北方領土ステータス】
-${s.name || 'ゲスト'} さんは ${rank.emoji} ${rank.name}（${rank.sub}）です！
-累計 ${s.totalEarned.toLocaleString()} pt 獲得（手持ち ${s.points.toLocaleString()} pt）
+    const url = 'https://hoppo-status.vifight.com/';
+    const txt = `北方領土ステータスで「${rank.name}」に到達しました！
+累計 ${s.totalEarned.toLocaleString()} pt 獲得
 #北方領土 #北方領土ステータス`;
 
     if (navigator.share) {
       navigator.share({
         title: '北方領土ステータス',
         text: txt,
+        url,
       }).catch(() => {});
       return;
     }
     // fallback: copy to clipboard
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(txt).then(() => {
-        UI.toast('ライセンス情報をコピーしたよ！', 'good');
+      navigator.clipboard.writeText(txt + '\n' + url).then(() => {
+        UI.toast('ランクとアプリのURLをコピーしました', 'good');
       }).catch(() => {
         UI.toast('シェアできませんでした', 'bad');
       });

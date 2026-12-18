@@ -548,7 +548,7 @@
       status('FirebaseまたはApp Checkの設定が未完了です。', true); throw new Error('クラウド設定が未完了です。');
     }
     try {
-      sdk = await import('./vendor/firebase.js?v=64');
+      sdk = await import('./vendor/firebase.js?v=65');
       const app = sdk.initializeApp(config.firebase);
       auth = sdk.getAuth(app); db = sdk.getFirestore(app); functions = sdk.getFunctions(app, config.region || 'asia-northeast1');
       auth.languageCode = 'ja';
@@ -583,7 +583,7 @@
   const lineRedirectKey = 'hoppo-line-redirect';
   let liffPromise;
   function initLiff() {
-    if (!liffPromise) liffPromise = import('./vendor/liff.js?v=64').then(async ({ default: liff }) => {
+    if (!liffPromise) liffPromise = import('./vendor/liff.js?v=65').then(async ({ default: liff }) => {
       await liff.init({ liffId: config.liffId });
       return liff;
     }).catch(() => {
