@@ -14,7 +14,7 @@
   function empty(container, text) { container.replaceChildren(el('p', 'live-empty', text)); }
   function gate(container) {
     const box = el('div', 'live-empty');
-    box.append(el('p', '', Cloud.enabled ? 'ログイン・メール確認・利用条件への同意後に利用できます。' : '利用者間のランキング・フォロー・DMは準備中です。架空の利用者や自動返信は表示しません。'), button('ログイン・新規登録', () => Cloud.open())); container.replaceChildren(box);
+    box.append(el('p', '', Cloud.enabled ? 'ログインして利用条件に同意すると利用できます。メールで登録した場合は、確認メールのリンクを開いてください。' : '利用者間のランキング・フォロー・DMは準備中です。架空の利用者や自動返信は表示しません。'), button('ログイン・新規登録', () => Cloud.open())); container.replaceChildren(box);
   }
   function standings() { return Cloud.people.filter(p => !Cloud.blocked.includes(p.uid)); }
   function person(id) { return Cloud.people.find(p => p.uid === id) || Cloud.friendProfiles.find(p => p.uid === id); }
@@ -110,8 +110,7 @@
   function render() {
     renderRanking(); renderFriends(); renderDm(); renderHome();
     const unread = Cloud.threads.some(t => t.lastSenderId !== Cloud.user?.uid && t.updatedAt > (Cloud.reads[t.id] || '') && !t.members.some(id => Cloud.blocked.includes(id)));
-    document.querySelectorAll('.nav-unread-dot').forEach(n => { n.hidden = !unread; });
-    document.querySelector('.social-disclaimer').textContent = 'ランキングは累計獲得ポイントで比較します。DMは18歳以上の相互フォローのみ。ブロック・通報が利用できます。';
+    node('navDmDot').hidden = !unread;
   }
   function switchTab(which) {
     tab = ['ranking', 'friends', 'dm'].includes(which) ? which : 'ranking';

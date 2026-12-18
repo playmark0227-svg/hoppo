@@ -574,6 +574,8 @@
   /* ---------------- Init ---------------- */
 
   function init() {
+    const version = new URL(document.querySelector('link[rel="manifest"]').href).searchParams.get('v');
+    if (version) document.getElementById('settingsVersion').textContent = 'v' + version;
     renderFramePicker();
     renderPatternPicker();
     renderIslandPicker();

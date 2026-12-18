@@ -23,9 +23,27 @@
     unsubscribers.forEach(fn => fn()); unsubscribers = [];
     account = null; people = []; following = []; blocked = []; threads = []; friendProfiles = []; reads = {}; initialHydration = false; hydrationPending = []; hydrationFailed = false;
   };
+  function clearAccountViews() {
+    Store.clearRemote({ clearPersonal: true });
+    Settings.syncFields();
+    window.UI?.refreshHome();
+    window.License?.refresh();
+    window.Stamps?.refresh();
+    window.Quiz?.back();
+    document.getElementById('historyList').textContent = '';
+    for (const id of ['historyModal', 'achieveModal', 'stampModal']) {
+      if (!document.getElementById(id).hidden) window.UI?.closeModal(id);
+    }
+    for (const id of ['authEmail', 'authNickname', 'authLineName', 'authPassword', 'authPasswordConfirm']) {
+      document.getElementById(id).value = '';
+    }
+    document.getElementById('cloudRankingConsent').checked = false;
+    document.getElementById('cloudDmConsent').checked = false;
+    updatePasswordCount();
+  }
   function invalidateAccount() {
     generation++;
-    clear(); Store.clearRemote({ clearPersonal: true }); Settings.syncFields(); notify();
+    clear(); clearAccountViews(); notify();
   }
   const errors = {
     'auth/invalid-credential': 'メールアドレスまたはパスワードを確認してください。',
@@ -267,7 +285,8 @@
     if (user) window.App?.showLoader('プロフィール・ポイント・交流データを読み込んでいます…');
     const previousUid = currentUser?.uid;
     clear(); currentUser = user;
-    if (!user || (previousUid && previousUid !== user.uid)) { Store.clearRemote({ clearPersonal: true }); Settings.syncFields(); }
+    if (previousUid && previousUid !== user?.uid) clearAccountViews();
+    else if (!user) { Store.clearRemote({ clearPersonal: true }); Settings.syncFields(); }
     identityVerified = false; emailSession = false; firstLineAccount = false;
     document.getElementById('authLineLinkConsent').checked = false;
     if (!user) {
@@ -529,7 +548,7 @@
       status('FirebaseまたはApp Checkの設定が未完了です。', true); throw new Error('クラウド設定が未完了です。');
     }
     try {
-      sdk = await import('./vendor/firebase.js?v=63');
+      sdk = await import('./vendor/firebase.js?v=64');
       const app = sdk.initializeApp(config.firebase);
       auth = sdk.getAuth(app); db = sdk.getFirestore(app); functions = sdk.getFunctions(app, config.region || 'asia-northeast1');
       auth.languageCode = 'ja';
@@ -564,7 +583,7 @@
   const lineRedirectKey = 'hoppo-line-redirect';
   let liffPromise;
   function initLiff() {
-    if (!liffPromise) liffPromise = import('./vendor/liff.js?v=63').then(async ({ default: liff }) => {
+    if (!liffPromise) liffPromise = import('./vendor/liff.js?v=64').then(async ({ default: liff }) => {
       await liff.init({ liffId: config.liffId });
       return liff;
     }).catch(() => {

@@ -7,6 +7,8 @@ const { getAuth } = functionRequire('firebase-admin/auth');
 const { getFirestore } = functionRequire('firebase-admin/firestore');
 const config = { enabled: true, emulator: true, emulatorFirestorePort: Number(process.env.FIRESTORE_EMULATOR_HOST?.split(':').pop() || 8080), firebase: { apiKey: 'fake-key', projectId: 'demo-hoppo', authDomain: 'demo-hoppo.firebaseapp.com', appId: 'test-browser' }, region: 'asia-northeast1', liffId: 'test-liff-id' };
 async function main() {
+  assert.equal(process.env.GCLOUD_PROJECT, 'demo-hoppo');
+  assert.ok(process.env.FIRESTORE_EMULATOR_HOST && process.env.FIREBASE_AUTH_EMULATOR_HOST);
   const admin = initializeApp({ projectId: 'demo-hoppo' }, 'browser-admin');
   const browser = await chromium.launch({ headless: true, ...(process.env.HOPPO_CHROMIUM_PATH ? { executablePath: process.env.HOPPO_CHROMIUM_PATH } : {}) });
   const errors = [], pages = [];
@@ -29,6 +31,10 @@ async function main() {
     await page.locator('#loader').waitFor({ state: 'detached' });
     console.log(label, 'loaded');
     assert.equal(await page.evaluate(() => Store.get().points), 0, 'preview points must never migrate');
+    await page.evaluate(() => UI.go('qr'));
+    assert.ok(await page.locator('#qrStartBtn').isVisible());
+    assert.ok(await page.locator('#qrShowDemo').isHidden());
+    assert.ok(await page.locator('.qr-hint').isHidden());
     await page.evaluate(() => UI.go('settings')); await page.locator('[data-auth-open]').first().click();
     await page.waitForFunction(() => !document.getElementById('authRegisterBtn').disabled);
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.auth-card')).opacity === '1');
@@ -235,7 +241,9 @@ async function main() {
     const text = '<img src=x onerror=alert(1)>'; await a.page.locator('#dmInput').fill(text); await a.page.locator('#dmSendBtn').click();
     await a.page.waitForFunction(() => document.querySelector('#dmLog')?.textContent.includes('<img src=x'));
     assert.equal(await a.page.locator('#dmLog img').count(), 0);
-    await b.page.waitForFunction(() => Cloud.threads.length === 1); await b.page.evaluate(() => Social.openTab('dm'));
+    await b.page.waitForFunction(() => Cloud.threads.length === 1);
+    assert.equal(await b.page.locator('#navDmDot').getAttribute('hidden'), null);
+    await b.page.evaluate(() => Social.openTab('dm'));
     await b.page.locator('#dmThreadList button').first().click(); await b.page.waitForFunction(() => document.querySelector('#dmLog')?.textContent.includes('<img src=x'));
     fs.mkdirSync('docs/qa-production', { recursive: true });
     await a.page.waitForTimeout(4000);
@@ -251,8 +259,16 @@ async function main() {
     await b.page.locator('#dmThreadList button').first().click();
     await b.page.waitForFunction(() => document.querySelector('#dmLog')?.textContent.includes('<img src=x'));
     await b.page.locator('#dmInput').fill('送信前の個人情報');
+    assert.equal(await b.page.locator('#licenseName').textContent(), '登録者B');
+    await b.page.evaluate(() => { UI.showHistory(); UI.closeModal('historyModal'); });
     await b.page.evaluate(() => Cloud.open()); await b.page.locator('#authLogoutBtn').click(); await b.page.waitForFunction(() => !Cloud.user);
     assert.equal(await b.page.evaluate(() => Store.get().points), 0);
+    assert.equal(await b.page.locator('#licenseName').textContent(), 'ゲスト');
+    assert.equal(await b.page.locator('#licensePoints').textContent(), '0');
+    assert.equal(await b.page.locator('#statTotal').textContent(), '0');
+    assert.equal(await b.page.locator('#historyList').textContent(), '');
+    assert.equal(await b.page.locator('#authEmail').inputValue(), '');
+    assert.equal(await b.page.locator('#cloudRankingConsent').isChecked(), false);
     assert.equal(await b.page.locator('#dmLog').textContent(), '', 'logout must erase rendered DM bodies');
     assert.equal(await b.page.locator('#dmInput').inputValue(), '', 'logout must erase unsent messages');
     assert.equal(await b.page.evaluate(() => Cloud.threads.length), 0);
