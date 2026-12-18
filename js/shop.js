@@ -2,6 +2,8 @@
    Shop — grid, purchase, history
    ============================================================ */
 (function() {
+  const paused = document.documentElement.hasAttribute('data-shop-paused');
+
   function priceTier(price) {
     if (price < 2500) return 'ENTRY';
     if (price < 7500) return 'NORMAL';
@@ -17,7 +19,7 @@
 
     const grid = document.getElementById('shopGrid');
     if (grid) {
-      const exchangeUnavailable = !!window.Cloud?.enabled;
+      const exchangeUnavailable = paused || !!window.Cloud?.enabled;
       grid.innerHTML = window.SHOP_ITEMS.map(item => {
         const owned = Store.ownsItem(item.id);
         const canBuy = s.points >= item.price;
@@ -72,6 +74,7 @@
   }
 
   function buy(itemId) {
+    if (paused) return;
     if (window.Cloud?.enabled) { UI.toast('実物グッズ交換は準備中です。配送と送料の受付はまだ開始していません。'); return; }
     const item = window.SHOP_ITEMS.find(i => i.id === itemId);
     if (!item) return;
@@ -102,6 +105,7 @@
   }
 
   function switchTab(which) {
+    if (paused) return;
     document.querySelectorAll('.shop-tab').forEach(t => {
       const active = t.dataset.shopTab === which;
       t.classList.toggle('active', active);
@@ -143,6 +147,7 @@
   }
 
   function openFurusatoDetail(itemId) {
+    if (paused) return;
     const item = (window.NEMURO_FURUSATO || []).find(i => i.id === itemId);
     if (!item) return;
     const ok = confirm(
@@ -156,9 +161,14 @@
   }
 
   function init() {
-    bindTabs();
+    if (paused) {
+      document.querySelectorAll('.page-shop .shop-available').forEach(element => { element.inert = true; });
+    } else {
+      document.querySelector('[aria-describedby="navShopStatus"]')?.removeAttribute('aria-describedby');
+      bindTabs();
+    }
     render();
   }
 
-  window.Shop = { init, refresh: render, renderFurusato };
+  window.Shop = { paused, init, refresh: render, renderFurusato };
 })();

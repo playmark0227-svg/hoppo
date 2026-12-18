@@ -153,6 +153,11 @@ async function main() {
     await form.getByRole('button', { name: '公開停止・削除', exact: true }).click(); await saved(page, /公開を停止しました/);
     await member.page.waitForFunction(id => !window.QUIZZES.some(q => q.id === id), quizId);
     assert.ok(Object.values((await db.doc(`users/${member.uid}`).get()).data().quizResults).some(r => r.quizId === quizId));
+    await member.page.evaluate(() => UI.go('shop'));
+    await member.page.getByRole('heading', { name: 'ショップは準備中です' }).waitFor();
+    assert.equal(await member.page.locator('#shopGrid').isVisible(), false);
+    assert.equal(await member.page.locator('#shopTabFurusato').isVisible(), false);
+    assert.equal(await member.page.locator('#furusatoPortalBtn').isVisible(), false);
     await member.page.evaluate(() => {
       window.QUIZZES = []; window.STAMPS = []; window.SHOP_ITEMS = []; window.NEMURO_FURUSATO = [];
       Quiz.back(); Quiz.refresh(); Stamps.refresh(); Shop.refresh(); Shop.renderFurusato();
