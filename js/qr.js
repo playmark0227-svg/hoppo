@@ -16,7 +16,7 @@
       if (window.jsQR) { resolve(window.jsQR); return; }
       const s = document.createElement('script');
       // Pinned in package-lock.json and served from the app's own origin.
-      s.src = 'js/vendor/jsqr.js?v=67';
+      s.src = 'js/vendor/jsqr.js?v=68';
       s.crossOrigin = 'anonymous';
       s.referrerPolicy = 'no-referrer';
       s.onload = () => resolve(window.jsQR);

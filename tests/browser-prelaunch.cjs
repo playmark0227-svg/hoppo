@@ -1,6 +1,18 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
+async function checkSiteName(page) {
+  const site = page.locator('[itemscope][itemtype="https://schema.org/WebSite"]');
+  assert.equal(await site.count(), 1);
+  const name = await site.locator('[itemprop="name"]').getAttribute('content');
+  const url = await site.locator('[itemprop="url"]').getAttribute('href');
+  assert.equal(name, '北方領土ステータス');
+  assert.equal(name, await page.title());
+  assert.equal(name, await page.locator('meta[property="og:site_name"]').getAttribute('content'));
+  assert.equal(url, 'https://hoppo-status.vifight.com/');
+  assert.equal(url, await page.locator('link[rel="canonical"]').getAttribute('href'));
+}
+
 async function main() {
   const browser = await chromium.launch({ executablePath: process.env.HOPPO_CHROMIUM_PATH });
   try {
@@ -38,6 +50,7 @@ async function main() {
         await capture(screen);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), screen + ' overflow ' + width);
         if (screen === 'home') {
+          await checkSiteName(page);
           assert.equal(await at('#statTotal').textContent(), await at('#pointsValue').textContent());
           await at('.place-card[data-island="kunashiri"]').click();
           assert.match(await at('#islandFacts').innerText(), /37\.4 km/);
@@ -124,6 +137,7 @@ async function main() {
     }
     const fallback = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 568 } });
     await fallback.goto('http://127.0.0.1:8776/');
+    await checkSiteName(fallback);
     assert.ok(await fallback.getByRole('heading', { name: '北方領土ステータス' }).isVisible());
     const help = fallback.locator('#loader noscript p');
     assert.ok(await help.isVisible());
