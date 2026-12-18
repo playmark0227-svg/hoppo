@@ -15,7 +15,7 @@ window.QUIZ_SOURCES = {
 };
 
 const existingSources = {
-  basics: ['cao_policy', 'cao_geo', 'cao_geo', 'cao_day', 'cao_prewar', 'cao_geo', 'cao_prewar', 'cao_policy', 'cao_prewar'],
+  basics: ['cao_policy', 'cao_geo', 'cao_prewar', 'cao_day', 'mofa_visits', 'cao_geo', 'cao_prewar', 'cao_policy', 'cao_prewar'],
   history: ['cao_history', 'cao_history', 'cao_history', 'mofa_talks', 'cao_history', 'mofa_declaration', 'mofa_talks', 'cao_day'],
   nature: ['cao_geo', 'cao_geo', 'cao_prewar', 'cao_geo', 'cao_geo', 'cao_geo', 'cao_prewar', 'cao_geo'],
   islands: ['cao_geo', 'cao_geo', 'cao_geo', 'cao_geo', 'cao_prewar', 'cao_geo'],

@@ -50,3 +50,14 @@ test('corrected baseline facts use the published government figures', () => {
   assert.equal(lifestyle.questions[0].choices[lifestyle.questions[0].answer], '7村');
   assert.equal(lifestyle.questions[2].choices[lifestyle.questions[2].answer], '1999年');
 });
+
+test('island profiles and quizzes use the same areas and distance origins', () => {
+  const facts = id => Object.fromEntries(client.ISLANDS.find(island => island.id === id).facts.map(({ k, v }) => [k, v]));
+  assert.equal(facts('etorofu')['面積'], '3,166.6 km²');
+  assert.equal(facts('kunashiri')['面積'], '1,489.3 km²');
+  assert.equal(facts('kunashiri')['野付半島から'], '16.0 km');
+  assert.equal(facts('kunashiri')['納沙布岬から'], '37.4 km');
+  assert.equal(facts('shikotan')['面積'], '247.7 km²');
+  assert.equal(facts('habomai')['面積（合計）'], '94.8 km²');
+  assert.deepEqual(plain(client.ISLANDS).map((island, order) => ({ ...island, order })), require('../functions/content-seed.json').islands);
+});

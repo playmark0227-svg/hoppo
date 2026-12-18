@@ -71,7 +71,7 @@
 
     /* ---------------- Navigation ---------------- */
     go(page) {
-      if (page !== 'quiz') document.body.classList.remove('quiz-in-progress');
+      document.body.classList.toggle('quiz-in-progress', page === 'quiz' && !document.getElementById('quizPlay').hidden);
       document.querySelectorAll('.page').forEach(p => {
         p.hidden = p.dataset.page !== page;
       });
@@ -172,7 +172,13 @@
       const photo = document.getElementById('islandPhoto');
       if (photo) photo.style.backgroundImage = `url('${island.image}')`;
       document.getElementById('islandKicker').textContent = island.en;
-      document.getElementById('islandModalTitle').textContent = `${island.name}（${island.kana}）`;
+      const title = document.getElementById('islandModalTitle');
+      title.textContent = island.name;
+      if (island.kana) {
+        const reading = document.createElement('small');
+        reading.textContent = '（' + island.kana + '）';
+        title.append(reading);
+      }
       document.getElementById('islandSub').textContent = island.desc;
       const facts = document.getElementById('islandFacts');
       if (facts) {

@@ -7,21 +7,23 @@
       el.addEventListener('click', (e) => {
         const page = el.dataset.goto;
         UI.go(page);
-        if (page === 'quiz') Quiz.refresh();
-        if (page === 'shop') Shop.refresh();
-        if (page === 'license') License.refresh();
-        if (page === 'settings' && window.Settings) Settings.refresh();
-        if (page === 'stamps' && window.Stamps) Stamps.refresh();
         if (page === 'social' && window.Social) {
-          // タブ直行（例：ボトムナビの「メッセージ」→ DMタブ）
-          if (el.dataset.socialOpen) Social.openTab(el.dataset.socialOpen);
-          else Social.refresh();
+          Social.openTab(el.dataset.socialOpen || 'ranking');
         }
       });
     });
   }
 
   function bindStore() {
+    // Link clicks, history navigation and LINE deep links must all show the same current data.
+    UI.on('page', page => {
+      if (page === 'home') UI.refreshHome();
+      if (page === 'quiz') Quiz.refresh();
+      if (page === 'shop') Shop.refresh();
+      if (page === 'license') License.refresh();
+      if (page === 'settings') window.Settings?.refresh();
+      if (page === 'stamps') window.Stamps?.refresh();
+    });
     Store.on('change', () => {
       UI.refreshHeader();
     });

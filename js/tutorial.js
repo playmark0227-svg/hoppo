@@ -7,27 +7,34 @@
 
   const SLIDES = [
     {
-      icon: '🐻',
       title: 'ようこそ！\n北方領土ステータスへ',
       body: window.Cloud?.enabled
-        ? '北方領土のことをクイズで楽しく学べるアプリです。メールアドレスで登録し、確認メールのリンクを開くと、ポイントや学習記録をFirebaseに保存できます。公開設定やデータの扱いは登録前に確認してください。'
+        ? '北方四島の地理や歴史をクイズで学ぶアプリです。' +
+          (window.HOPPO_CLOUD_CONFIG?.liffId ? 'LINEまたはメールアドレス' : 'メールアドレス') +
+          'でログインすると、クイズに挑戦して学習記録を残せます。メールで新規登録する場合は、届いた確認リンクを開いてください。'
         : '北方領土のことをクイズで楽しく学べるアプリです。現在は画面のプレビューで、登録・利用者同士の通信は準備中です。マスコットの「しろくまくん」が案内します。',
       mascot: true
     },
     {
-      icon: '📝',
-      title: 'クイズでポイントGET',
-      body: '6カテゴリ・全47問のクイズに挑戦できます。正解・全問正解でポイントを獲得。同じ問題の同じ版では、ベスト成績が向上した分だけ加算されます。地理・歴史・自然などを学び、更新された問題にも挑戦してみましょう。'
+      icon: 'document',
+      title: 'クイズで学ぶ',
+      get body() {
+        const quizzes = window.QUIZZES;
+        const count = quizzes.reduce((sum, quiz) => sum + quiz.questions.length, 0);
+        if (!count) return '現在、公開中のクイズはありません。ホームの四島の写真から、各島の紹介をご覧ください。';
+        return `${quizzes.length}コース・全${count}問。回答後は解説と出典を確認できます。` +
+          (window.Cloud?.enabled ? '同じ版のクイズに再挑戦すると、自己ベストを更新した分だけポイントが増えます。' : '');
+      }
     },
     {
-      icon: '📍',
-      title: 'QR読み取りとスタンプラリー',
+      icon: 'pin',
+      title: 'QR読み取りとスタンプ',
       body: window.Stamps?.paused
         ? 'イベント会場のQRコードを読み取ると参加ポイントを獲得できます。スタンプ画面には利用記念スタンプがあり、ご当地スタンプの配布は準備中です。'
         : 'イベント会場や北方領土ゆかりの地で、QRコードを読み取るとポイントやスタンプを獲得できます。集めたスタンプは「スタンプ」タブで確認できます。'
     },
     {
-      icon: '🎁',
+      icon: 'gift',
       title: window.Shop?.paused ? 'ショップ' : 'ポイントでお買い物',
       body: window.Shop?.paused
         ? 'グッズのポイント交換や、根室市のふるさと納税をご案内するショップは準備中です。'
@@ -36,20 +43,22 @@
         : '「ショップ」はグッズ交換の画面プレビューです。実際の商品発送や送料決済は行われません。「ふるさと納税」タブでは根室市の外部寄附サイトを案内しています。'
     },
     {
-      icon: '🪪',
+      icon: 'license',
       title: 'ランクアップ＆着せ替え',
-      body: '累計ポイントで「島民見習い」から「北方領土総理」まで5段階に昇格！設定で推しの島を選ぶと、アプリ全体があなたの島のカラーに着せ替わります。'
+      body: '累計ポイントに応じてライセンスのランクが上がります。設定で推しの島を選び、着せ替えを有効にすると、島ごとのテーマカラーを楽しめます。'
     },
     {
-      icon: '🏆',
+      icon: 'medal',
       title: 'ランキング＆フレンド',
       body: window.Cloud?.enabled
-        ? '設定でランキング公開を選ぶと、登録名と累計獲得ポイントを公開できます。フォローした相手とのDMは、双方が18歳以上でDMを有効にし、相互フォローしている場合に利用できます。DMはFirebaseに保存されます。'
+        ? 'ランキングへの参加は任意です。参加するとニックネームや累計ポイントなどが他の利用者に表示されます。DMは参加者のうち、双方が18歳以上で利用を有効にし、相互フォローしている場合に使えます。'
         : '利用者同士のランキング・フォロー・DMは、本番のログイン接続後に利用できます。現在のプレビューに架空の競争相手や自動返信はありません。'
     }
   ];
 
   let idx = 0;
+  let hideTimer;
+  let returnFocus;
 
   function el(id) { return document.getElementById(id); }
 
@@ -61,8 +70,8 @@
     const mascotEl = el('tutMascot');
     const card = el('tutCard');
 
-    if (iconEl) iconEl.textContent = s.icon;
-    if (titleEl) titleEl.innerHTML = s.title.replace(/\n/g, '<br>');
+    if (s.icon) iconEl.querySelector('use').setAttribute('href', '#i-' + s.icon);
+    if (titleEl) titleEl.textContent = s.title;
     if (bodyEl) bodyEl.textContent = s.body;
     if (mascotEl) mascotEl.hidden = !s.mascot;
     if (iconEl) iconEl.hidden = !!s.mascot;
@@ -84,6 +93,7 @@
 
     // re-trigger slide-in animation
     if (card) {
+      card.scrollTop = 0;
       card.classList.remove('tut-anim');
       void card.offsetWidth;
       card.classList.add('tut-anim');
@@ -93,20 +103,33 @@
   function show(force = false) {
     if (!force && Store.getFlag('tutorialSeen')) return;
     const overlay = el('tutorialOverlay');
-    if (!overlay) return;
+    if (!overlay || overlay.classList.contains('show') || document.querySelector('.modal-layer:not([hidden])')) return;
+    clearTimeout(hideTimer);
+    hideTimer = null;
+    returnFocus = document.activeElement;
     idx = 0;
     renderSlide();
     overlay.hidden = false;
-    requestAnimationFrame(() => overlay.classList.add('show'));
+    requestAnimationFrame(() => {
+      if (overlay.hidden || hideTimer) return;
+      overlay.classList.add('show');
+      el('tutNextBtn').focus({ preventScroll: true });
+    });
     document.body.classList.add('no-scroll');
   }
 
   function hide() {
     const overlay = el('tutorialOverlay');
-    if (!overlay) return;
+    if (!overlay || overlay.hidden || hideTimer) return;
     overlay.classList.remove('show');
-    setTimeout(() => { overlay.hidden = true; }, 350);
-    document.body.classList.remove('no-scroll');
+    hideTimer = setTimeout(() => {
+      hideTimer = null;
+      overlay.hidden = true;
+      if (!document.querySelector('.modal-layer:not([hidden])')) {
+        document.body.classList.remove('no-scroll');
+        returnFocus?.focus({ preventScroll: true });
+      }
+    }, 350);
     Store.setFlag('tutorialSeen', true);
   }
 
@@ -120,9 +143,24 @@
     if (idx <= 0) return;
     idx--;
     renderSlide();
+    if (idx === 0) el('tutNextBtn').focus({ preventScroll: true });
   }
 
   function bind() {
+    el('tutorialOverlay').addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        hide();
+      }
+      if (event.key === 'Tab') {
+        const first = idx === 0 ? el('tutNextBtn') : el('tutPrevBtn');
+        const last = idx === SLIDES.length - 1 ? el('tutNextBtn') : el('tutSkipBtn');
+        if (event.target === (event.shiftKey ? first : last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
+      }
+    });
     const nextBtn = el('tutNextBtn');
     const prevBtn = el('tutPrevBtn');
     const skipBtn = el('tutSkipBtn');

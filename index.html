@@ -34,27 +34,27 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="北方領土ステータス">
   <meta property="og:title" content="北方領土ステータス">
-  <meta property="og:description" content="クイズ・スタンプラリー・ランキングで、北方領土について楽しく学べるPWAアプリ。">
+  <meta property="og:description" content="北方四島の地理や歴史を解説付きのクイズで学び、イベントに参加してポイントを貯めよう。">
   <meta property="og:url" content="https://hoppo-status.vifight.com/">
-  <meta property="og:image" content="https://hoppo-status.vifight.com/assets/images/icon-512.png?v=63">
+  <meta property="og:image" content="https://hoppo-status.vifight.com/assets/images/icon-512.png?v=64">
   <meta property="og:locale" content="ja_JP">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="北方領土ステータス">
-  <meta name="twitter:description" content="クイズ・スタンプラリー・ランキングで、北方領土について楽しく学べるPWAアプリ。">
-  <meta name="twitter:image" content="https://hoppo-status.vifight.com/assets/images/icon-512.png?v=63">
+  <meta name="twitter:description" content="北方四島の地理や歴史を解説付きのクイズで学び、イベントに参加してポイントを貯めよう。">
+  <meta name="twitter:image" content="https://hoppo-status.vifight.com/assets/images/icon-512.png?v=64">
   <link rel="canonical" href="https://hoppo-status.vifight.com/">
 
-  <link rel="manifest" href="manifest.webmanifest?v=63">
-  <link rel="apple-touch-icon" href="assets/images/icon-192.png?v=63">
-  <link rel="icon" href="assets/images/icon-192.png?v=63">
+  <link rel="manifest" href="manifest.webmanifest?v=64">
+  <link rel="apple-touch-icon" href="assets/images/icon-192.png?v=64">
+  <link rel="icon" href="assets/images/icon-192.png?v=64">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Yuji+Syuku&display=swap" rel="stylesheet" crossorigin="anonymous">
 
-  <link rel="stylesheet" href="css/style.css?v=63">
-  <link rel="stylesheet" href="css/account.css?v=63">
-  <link rel="stylesheet" href="css/admin.css?v=63">
+  <link rel="stylesheet" href="css/style.css?v=64">
+  <link rel="stylesheet" href="css/account.css?v=64">
+  <link rel="stylesheet" href="css/admin.css?v=64">
 </head>
 <body>
 
@@ -835,9 +835,9 @@
             </div>
 
             <ul class="license-back-facts">
-              <li><span>面積合計</span><b>5,003 km²</b></li>
+              <li><span>面積合計</span><b>5,003.1 km²</b></li>
               <li><span>最近接距離</span><b>3.7 km</b></li>
-              <li><span>元島民数</span><b>17,291 人</b></li>
+              <li><span>終戦時の人口</span><b>17,291 人</b></li>
               <li><span>北方領土の日</span><b>2月7日</b></li>
             </ul>
 
@@ -997,7 +997,7 @@
           </div>
         </div>
 
-        <p class="social-disclaimer">累計獲得ポイントで比較します。DMは18歳以上の相互フォローのみ利用できます。</p>
+        <p class="social-disclaimer">順位は累計獲得ポイントで決まります。DMは、ランキングに参加する18歳以上の方同士が、双方でDMを有効にし、相互フォローしている場合に利用できます。</p>
       </section>
 
       <section class="page page-settings" data-page="settings" hidden>
@@ -1013,7 +1013,8 @@
             <button type="button" class="btn btn-outline" id="accountManageBtn" data-auth-open>ログイン・新規登録</button>
           </div>
           <div id="cloudProfileControls" class="cloud-profile-controls" hidden>
-            <label><input type="checkbox" id="cloudRankingConsent">ニックネームと獲得ポイントをランキングに公開する</label>
+            <label><input type="checkbox" id="cloudRankingConsent">ランキングに参加する</label>
+            <p>参加すると、ニックネーム、累計ポイント、推しの島、フレーム色、DM利用設定がログイン済みの他の利用者に公開されます。</p>
             <label><input type="checkbox" id="cloudDmConsent">DMを利用する（18歳以上・相互フォローのみ）</label>
             <p>DMにはランキング公開への同意と18歳以上の誕生日登録が必要です。誕生日・地域・メールアドレスはランキングに公開されません。プロフィール画像と表示設定はこの端末に保存されます。</p>
             <div class="cloud-profile-actions">
@@ -1225,7 +1226,7 @@
           <div class="settings-card">
             <div class="settings-info-row">
               <span>バージョン</span>
-              <strong>1.1.0</strong>
+              <strong id="settingsVersion">—</strong>
             </div>
             <div class="settings-info-row">
               <span>あなたのID</span>
@@ -1245,7 +1246,7 @@
               <span class="settings-row-arrow">›</span>
             </button>
             <button type="button" class="settings-row-btn" id="settingsTutorialBtn">
-              <span class="settings-row-icon">🎓</span>
+              <span class="settings-row-icon" aria-hidden="true"><svg class="icon"><use href="#i-info"/></svg></span>
               <span class="settings-row-meta">
                 <strong>チュートリアルを見る</strong>
                 <small>アプリの使い方をもう一度確認</small>
@@ -1253,7 +1254,7 @@
               <span class="settings-row-arrow">›</span>
             </button>
             <button type="button" class="settings-row-btn" id="settingsCreditsBtn">
-              <span class="settings-row-icon">📜</span>
+              <span class="settings-row-icon" aria-hidden="true"><svg class="icon"><use href="#i-document"/></svg></span>
               <span class="settings-row-meta">
                 <strong>クレジット</strong>
                 <small>素材ライセンス・使用しているフォント</small>
@@ -1396,10 +1397,12 @@
       <div class="tut-card" id="tutCard" role="dialog" aria-modal="true" aria-label="チュートリアル">
         <div class="tut-visual">
           <img src="assets/characters/mascot-main.png" alt="しろくまくん" class="tut-mascot" id="tutMascot">
-          <div class="tut-icon" id="tutIcon" hidden>📝</div>
+          <div class="tut-icon" id="tutIcon" aria-hidden="true" hidden><svg class="icon"><use href="#i-document"/></svg></div>
         </div>
-        <h3 class="tut-title" id="tutTitle"></h3>
-        <p class="tut-body" id="tutBody"></p>
+        <div aria-live="polite" aria-atomic="true">
+          <h3 class="tut-title" id="tutTitle"></h3>
+          <p class="tut-body" id="tutBody"></p>
+        </div>
         <div class="tut-dots" id="tutDots"></div>
         <div class="tut-actions">
           <button type="button" class="tut-prev" id="tutPrevBtn" aria-label="前へ">‹ 前へ</button>
@@ -1420,6 +1423,9 @@
         <p class="detail-sub" id="islandSub">最大の島と火山</p>
         <ul class="detail-facts" id="islandFacts"></ul>
         <div class="detail-body" id="islandBody"></div>
+        <p class="detail-body">関連資料（内閣府）：
+          <a class="quiz-source-link" href="https://www8.cao.go.jp/hoppo/sugata/01.html" target="_blank" rel="noopener noreferrer">北方領土の姿</a>・<a class="quiz-source-link" href="https://www8.cao.go.jp/hoppo/sugata/02.html" target="_blank" rel="noopener noreferrer">戦前の姿</a>
+        </p>
         <button type="button" class="btn btn-primary btn-full" data-close>閉じる</button>
       </div>
     </div>
@@ -1463,7 +1469,7 @@
           <p><b>フォント</b><br>Zen Maru Gothic / M PLUS Rounded 1c / Yuji Syuku（Google Fonts）</p>
           <p><b>QR読み取り</b><br>jsQR (Apache-2.0)</p>
           <p><b>キャラクター</b><br>「しろくまくん」© 久保歩夢 / ViFight</p>
-          <p class="detail-foot-note">本アプリは学習・啓発目的のサンプル教育アプリです。<br>Operated by <b>ViFight</b></p>
+          <p class="detail-foot-note">本アプリはViFightが運営する学習サービスです。政府機関の公式サービスではありません。</p>
         </div>
         <button type="button" class="btn btn-primary btn-full" data-close>閉じる</button>
       </div>
@@ -1567,23 +1573,23 @@
     <canvas id="confetti" class="confetti"></canvas>
   </div>
 
-  <script defer src="js/data.js?v=63"></script>
-  <script defer src="js/quiz-extra.js?v=63"></script>
-  <script defer src="js/content.js?v=63"></script>
-  <script defer src="js/store.js?v=63"></script>
-  <script defer src="js/ui.js?v=63"></script>
-  <script defer src="js/cloud-config.js?v=63"></script>
-  <script defer src="js/cloud.js?v=63"></script>
-  <script defer src="js/achievements.js?v=63"></script>
-  <script defer src="js/quiz.js?v=63"></script>
-  <script defer src="js/shop.js?v=63"></script>
-  <script defer src="js/qr.js?v=63"></script>
-  <script defer src="js/license.js?v=63"></script>
-  <script defer src="js/settings.js?v=63"></script>
-  <script defer src="js/stamps.js?v=63"></script>
-  <script defer src="js/social.js?v=63"></script>
-  <script defer src="js/tutorial.js?v=63"></script>
-  <script defer src="js/admin.js?v=63"></script>
-  <script defer src="js/app.js?v=63"></script>
+  <script defer src="js/data.js?v=64"></script>
+  <script defer src="js/quiz-extra.js?v=64"></script>
+  <script defer src="js/content.js?v=64"></script>
+  <script defer src="js/store.js?v=64"></script>
+  <script defer src="js/ui.js?v=64"></script>
+  <script defer src="js/cloud-config.js?v=64"></script>
+  <script defer src="js/cloud.js?v=64"></script>
+  <script defer src="js/achievements.js?v=64"></script>
+  <script defer src="js/quiz.js?v=64"></script>
+  <script defer src="js/shop.js?v=64"></script>
+  <script defer src="js/qr.js?v=64"></script>
+  <script defer src="js/license.js?v=64"></script>
+  <script defer src="js/settings.js?v=64"></script>
+  <script defer src="js/stamps.js?v=64"></script>
+  <script defer src="js/social.js?v=64"></script>
+  <script defer src="js/tutorial.js?v=64"></script>
+  <script defer src="js/admin.js?v=64"></script>
+  <script defer src="js/app.js?v=64"></script>
 </body>
 </html>
