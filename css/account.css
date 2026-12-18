@@ -36,6 +36,7 @@
 .auth-guidance { border-left: 3px solid #2c7467; background: #f4f8f7; padding: 12px 14px; margin: 12px 0; font-size: .82rem; line-height: 1.8; }
 .auth-guidance strong { display: block; color: #245b51; }
 .auth-guidance p { margin: 4px 0 0; }
+#authTitle:focus { outline: none; }
 .auth-card #authIdentity { font-size: .9rem; overflow-wrap: anywhere; }
 .auth-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
 .auth-actions .btn { flex: 1 1 130px; }

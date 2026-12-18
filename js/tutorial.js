@@ -133,10 +133,12 @@
     });
   }
 
-  function init() {
+  function init(autoShow = true) {
     bind();
     // 初回のみ、ローダー後に少し置いて表示
-    setTimeout(() => show(false), 1100);
+    if (autoShow) setTimeout(() => {
+      if (el('authModal').hidden && !window.Cloud?.user) show(false);
+    }, 1100);
   }
 
   window.Tutorial = { init, show };
