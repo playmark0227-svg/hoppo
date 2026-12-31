@@ -104,6 +104,14 @@ async function main() {
     await small.page.waitForFunction(() => !document.getElementById('quizResult').hidden);
     await small.page.waitForFunction(() => Store.get().points > 5);
     assert.match(await small.page.locator('#quizResultScore').textContent(), new RegExp(`${entryAnswers.length} / ${entryAnswers.length}`));
+    await small.page.locator('#quizBackBtn').click();
+    await small.page.locator('[data-quiz="basics"]').click();
+    const next = small.page.locator('#quizNextBtn');
+    await small.page.locator('#quizChoices .quiz-choice').first().click();
+    assert.ok(await next.isEnabled(), 'the next quiz must not inherit the previous submission lock');
+    await next.click();
+    assert.match(await small.page.locator('#quizProgText').textContent(), /^2 \//);
+    assert.ok(await next.isHidden(), 'the next question still requires an answer');
     await small.context.close();
     const a = await register('登録者A', 390), b = await register('登録者B', 1440);
     const achievementUser = await a.page.evaluate(() => Cloud.user.uid);
