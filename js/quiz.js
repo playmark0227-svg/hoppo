@@ -121,6 +121,8 @@
     feedback.className = 'quiz-feedback';
     const nextBtn = document.getElementById('quizNextBtn');
     nextBtn.hidden = true;
+    // The same button was locked while submitting the previous quiz.
+    nextBtn.disabled = false;
 
     const choicesEl = document.getElementById('quizChoices');
     choicesEl.innerHTML = q.choices.map((c, i) => `
