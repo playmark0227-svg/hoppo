@@ -123,6 +123,16 @@ test('login mode never requires signup confirmation or consent', async () => {
   assert.equal(node('authRegistrationFields').hidden, true);
 });
 
+test('a registration checkbox is not consent for a different login', () => {
+  const { node } = setup();
+  signup(node);
+  node('authTerms').checked = true;
+  node('authLoginTab').trigger('click');
+  assert.equal(node('authTerms').checked, false);
+  node('authRegisterTab').trigger('click');
+  assert.equal(node('authTerms').checked, false);
+});
+
 test('mail failure retains the created account and offers resend with a safe error code', async () => {
   const { sdk, calls } = sdkStub({ sendEmailVerification: async () => { throw Object.assign(new Error('Do not expose raw details'), { code: 'auth/too-many-requests' }); } });
   const { node, ready, cloud } = setup(sdk); await ready;

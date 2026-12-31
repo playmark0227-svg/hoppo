@@ -31,7 +31,7 @@ function harness() {
     doc(_db, ...path) { return path.join('/'); },
     collection(_db, ...path) { return path.join('/'); },
     query(ref) { return ref; }, orderBy() {}, limit() {}, where() {},
-    async getDoc(ref) { return { exists: () => true, data: () => ref.startsWith('users/') ? { termsVersion: '2026-10-14' } : { name: '友達' } }; },
+    async getDoc(ref) { return { exists: () => true, data: () => ref.startsWith('users/') ? { termsVersion: require('../functions/policy.cjs').VERSION } : { name: '友達' } }; },
     async getDocFromServer(ref) { return this.getDoc(ref); },
     httpsCallable(_functions, name) { return async () => ({ data: { name } }); },
     onSnapshot(ref, _options, callback, error) {

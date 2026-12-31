@@ -18,7 +18,7 @@ async function client(name) {
   const credential = await createUserWithEmailAndPassword(auth, email, password);
   await adminAuth(admin).updateUser(credential.user.uid, { emailVerified: true }); await signOut(auth); await signInWithEmailAndPassword(auth, email, password);
   const call = async (name, data = {}) => (await httpsCallable(fn, name)(data)).data;
-  await call('ensureAccount', { termsVersion: '2026-10-14', name });
+  await call('ensureAccount', { termsVersion: require('../functions/policy.cjs').VERSION, name });
   return { uid: credential.user.uid, auth, call, manage: data => call('manageContent', data) };
 }
 before(async () => {

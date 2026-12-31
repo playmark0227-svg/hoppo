@@ -125,6 +125,30 @@ async function main() {
     await home.page.screenshot({ path: path.join(os.tmpdir(), 'hoppo-line-home.png') });
     await home.close();
 
+    // A policy change must not silently migrate existing LINE accounts or reset their points.
+    const returningRef = db.doc('users/demo-returning');
+    await returningRef.set({ ...(await db.doc('users/demo-menu').get()).data(), termsVersion: 'previous' });
+    const returning = await open({ uid: 'demo-returning', width: 390 });
+    await returning.visit('#' + fragment);
+    const consent = returning.page.locator('#authTerms');
+    await consent.waitFor();
+    assert.equal(await consent.isChecked(), false);
+    assert.equal(await returning.page.locator('#authLineFirst').isVisible(), false);
+    await returning.page.locator('#authActivateBtn').click();
+    assert.equal((await returningRef.get()).data().termsVersion, 'previous');
+    await returning.page.screenshot({ path: path.join(os.tmpdir(), 'hoppo-line-renew.png') });
+    await consent.check();
+    await returning.page.locator('#authActivateBtn').click();
+    await returning.page.waitForFunction(() => Cloud.account && !document.querySelector('#loader') && document.querySelector('#authModal').hidden);
+    const renewed = (await returningRef.get()).data();
+    assert.equal(renewed.termsVersion, P.VERSION);
+    assert.equal(renewed.points, 123);
+    assert.equal(renewed.profile.name, 'テスト');
+    await returning.visit('#home');
+    assert.equal(await returning.page.locator('#authModal').isVisible(), false);
+    assert.equal(await returning.page.evaluate(() => Store.get().points), 123);
+    await returning.close();
+
     const stamps = await open();
     await stamps.visit('?liff.state=' + encodeURIComponent('?page=stamps') + '#' + fragment);
     assert.equal(stamps.counts.sdk, 2, 'the SDK initializes on both redirect pages');
